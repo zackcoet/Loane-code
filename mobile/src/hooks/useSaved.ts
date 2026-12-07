@@ -33,7 +33,7 @@ export function useIsSaved(listingId: string | undefined) {
   }, [uid, listingId]);
 
   const toggle = useCallback(
-    async (surface: 'listing' | 'discover' | 'closet' = 'listing') => {
+    async (surface: 'listing' | 'discover' | 'closet' | 'feed' = 'listing') => {
       if (!listingId || busy) return;
       setBusy(true);
       // Flip straight away — waiting on the round trip makes the heart feel

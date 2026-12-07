@@ -88,7 +88,7 @@ export function useProfileChecklist() {
         label: `Follow ${FOLLOW_GOAL} closets`,
         hint: 'Your feed fills up with what they post.',
         done: (profile?.stats.followingCount ?? 0) >= FOLLOW_GOAL,
-        href: '/(tabs)/discover',
+        href: '/find-friends',
       },
     ];
   }, [profile, settings]);

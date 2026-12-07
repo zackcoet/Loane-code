@@ -166,10 +166,16 @@ export default function Discover() {
   return (
     <Screen flush>
       <View style={styles.header}>
+        {/* The title is centred on the SCREEN, on its own layer across
+            the whole row, like every other top bar. Sitting between the
+            logo and the heart, it landed wherever their widths left it.
+            pointerEvents none so it never takes a tap meant for them. */}
+        <View style={styles.titleLayer} pointerEvents="none">
+          <Text variant="label">Discover</Text>
+        </View>
         <View style={styles.logoLift}>
           <Logo size={30} lockup="mark" />
         </View>
-        <Text variant="label">Discover</Text>
         {/* No search button: this IS search. */}
         <HeaderActions hideSearch />
       </View>
@@ -350,6 +356,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
+  },
+  titleLayer: {
+    // Written out rather than StyleSheet.absoluteFillObject, which is
+    // missing from the React Native typings in this project.
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logoLift: { transform: [{ translateY: -4 }] },
   headerSpacer: { width: 46 },

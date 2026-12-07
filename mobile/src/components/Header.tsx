@@ -47,13 +47,30 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.border.default,
   },
-  // minWidth, not width: the slot is icon-sized by default so the title
-  // sits dead centre, but a word put in here is allowed to grow instead
-  // of being crushed into 44 points.
-  side: { minWidth: controls.minTapTarget, justifyContent: 'center' },
-  right: { alignItems: 'flex-end' },
-  title: {
+  /*
+    BOTH SIDES flex: 1, so they always take EQUAL room and the title sits
+    dead centre on the SCREEN, whatever is in them.
+
+    The title used to be the flexible one, sitting in whatever the two
+    sides left over. One back chevron on the left against a heart and a
+    search on the right put "MESSAGES" 22pt left of centre, and Ella
+    caught it. Now the sides share the leftover space equally and the
+    title takes only its own width.
+
+    Each side keeps room for TWO buttons at least, which is the most
+    any screen puts there (chat: her face and the "…"). Without that
+    floor a long title, such as a username in a chat, would squeeze
+    the buttons; with it, the TITLE gives way and truncates.
+  */
+  side: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: controls.minTapTarget * 2,
+  },
+  right: { justifyContent: 'flex-end' },
+  title: {
+    flexShrink: 1,
     textAlign: 'center',
     fontFamily: fontFamilyFor(type.label.weight),
     fontSize: type.label.size,

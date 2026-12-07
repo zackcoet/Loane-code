@@ -13,6 +13,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { color, controls, fontSize, formatCentsShort, radius, spacing } from '@loane/shared';
 import { Icon } from './Icon';
+import { SaveHeart } from './SaveHeart';
 import { Text } from './Text';
 
 export interface PlacedTag {
@@ -241,16 +242,20 @@ export function TaggablePhoto({
                     accessibilityLabel={`Open ${tag.name}`}
                     style={[styles.label, flip ? styles.labelLeft : styles.labelRight]}
                   >
-                    <Text variant="caption" tone="inverse" numberOfLines={1}>
-                      {tag.name}
-                    </Text>
-                    <Text variant="caption" tone="inverse">
-                      {tag.priceCents3Day != null
-                        ? `${formatCentsShort(tag.priceCents3Day)} · 3 days`
-                        : tag.salePriceCents != null
-                          ? `${formatCentsShort(tag.salePriceCents)} to own`
-                          : 'View piece'}
-                    </Text>
+                    <View style={styles.labelText}>
+                      <Text variant="caption" tone="inverse" numberOfLines={1}>
+                        {tag.name}
+                      </Text>
+                      <Text variant="caption" tone="inverse">
+                        {tag.priceCents3Day != null
+                          ? `${formatCentsShort(tag.priceCents3Day)} · 3 days`
+                          : tag.salePriceCents != null
+                            ? `${formatCentsShort(tag.salePriceCents)} to own`
+                            : 'View piece'}
+                      </Text>
+                    </View>
+                    {/* Save without leaving the look. See SaveHeart. */}
+                    <SaveHeart listingId={tag.listingId} name={tag.name} />
                   </Pressable>
                 ) : null}
               </View>
@@ -299,7 +304,11 @@ export function TaggablePhoto({
             {firstTag.name}
             {firstPrice ? ` · ${firstPrice}` : ''}
           </Text>
-          <Icon name="arrow-forward" size={14} tint={color.text.inverse} />
+          {/* Save without leaving the look. See SaveHeart. It took the
+              arrow's place: the two side by side put the arrow inside
+              the heart's tap area, so tapping the arrow saved. The
+              chip still opens the piece from anywhere else on it. */}
+          <SaveHeart listingId={firstTag.listingId} name={firstTag.name} />
         </Pressable>
       ) : null}
     </View>
@@ -330,15 +339,18 @@ const styles = StyleSheet.create({
   label: {
     position: 'absolute',
     top: DOT + 6,
-    minWidth: 130,
-    maxWidth: 200,
+    minWidth: 150,
+    maxWidth: 220,
     minHeight: controls.minTapTarget,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.sm,
     backgroundColor: color.surface.inverse,
   },
+  labelText: { flexShrink: 1, justifyContent: 'center' },
   labelRight: { left: 0 },
   labelLeft: { right: 0 },
   burst: {

@@ -8,6 +8,7 @@
  * backstop, not the normal path.
  */
 
+import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
@@ -29,8 +30,35 @@ export interface PickedPhoto {
 }
 
 /**
+ * Camera access, asked for only when she chooses the camera.
+ *
+ * If she has said no before, iOS will not ask again, and returning null
+ * quietly made "Take a photo" look broken. So she is told why and given
+ * the one place she can change it.
+ */
+async function cameraAllowed(): Promise<boolean> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (permission.granted) return true;
+  Alert.alert(
+    'Camera is off for this app',
+    'Turn on camera access in Settings to take a photo, or choose one from your library instead.',
+    [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+    ],
+  );
+  return false;
+}
+
+/**
  * Opens the camera or the photo library.
- * Returns null when she cancels or declines permission.
+ * Returns null when she cancels or turns down the camera.
+ *
+ * THE LIBRARY ASKS FOR NO PERMISSION. The system photo picker runs
+ * outside the app and hands back only the photo she taps, so it needs no
+ * access to her camera roll. Asking anyway was the bug: anyone who had
+ * once said "Don't Allow" tapped "Change profile photo" and nothing at
+ * all happened, because a refused permission returned null silently.
  */
 export async function pickPhoto(
   source: PhotoSource,
@@ -49,12 +77,7 @@ export async function pickPhoto(
    */
   shape: 'square' | 'free' = 'square',
 ): Promise<PickedPhoto | null> {
-  const permission =
-    source === 'camera'
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-  if (!permission.granted) return null;
+  if (source === 'camera' && !(await cameraAllowed())) return null;
 
   const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
@@ -91,12 +114,11 @@ export async function pickPhoto(
  * No crop here. On iOS `allowsEditing` is ignored for a multi-selection,
  * so cropping happens afterwards on the Arrange screen.
  *
- * Returns an empty array when she cancels or declines permission.
+ * Returns an empty array when she cancels.
  */
 export async function pickPhotos(limit: number): Promise<PickedPhoto[]> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return [];
-
+  // No permission request, for the reason on pickPhoto: the system
+  // picker needs none, and a refused one used to stop this silently.
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: true,
@@ -112,6 +134,51 @@ export async function pickPhotos(limit: number): Promise<PickedPhoto[]> {
     width: asset.width ?? LISTING_MAX_EDGE,
     height: asset.height ?? LISTING_MAX_EDGE,
   }));
+}
+
+/**
+ * Quality for the in-between steps of the photo editor (rotate, flip).
+ *
+ * High on purpose: she can rotate four times and flip twice before she
+ * is done, and each step re-encodes the JPEG. The real squeeze happens
+ * once, at upload, in compressPhoto.
+ */
+const EDIT_QUALITY = 0.95;
+
+/**
+ * The photo re-read the right way up, with its true pixel size.
+ *
+ * For the photo editor, which crops by pixel. The picker reports a size,
+ * but for a photo stored sideways with a "rotate me" note (common for
+ * portrait iPhone shots) that size can be the stored one, not the one
+ * she sees. Passing it through the manipulator once applies the note and
+ * reports the size the later crop will actually use.
+ */
+export async function uprightPhoto(photo: PickedPhoto): Promise<PickedPhoto> {
+  const result = await ImageManipulator.manipulateAsync(photo.uri, [], {
+    compress: EDIT_QUALITY,
+    format: ImageManipulator.SaveFormat.JPEG,
+  });
+  return { uri: result.uri, width: result.width, height: result.height };
+}
+
+/** Turn a photo a quarter turn clockwise. For the photo editor. */
+export async function rotatePhoto(photo: PickedPhoto): Promise<PickedPhoto> {
+  const result = await ImageManipulator.manipulateAsync(photo.uri, [{ rotate: 90 }], {
+    compress: EDIT_QUALITY,
+    format: ImageManipulator.SaveFormat.JPEG,
+  });
+  return { uri: result.uri, width: result.width, height: result.height };
+}
+
+/** Mirror a photo left to right. For the photo editor. */
+export async function flipPhoto(photo: PickedPhoto): Promise<PickedPhoto> {
+  const result = await ImageManipulator.manipulateAsync(
+    photo.uri,
+    [{ flip: ImageManipulator.FlipType.Horizontal }],
+    { compress: EDIT_QUALITY, format: ImageManipulator.SaveFormat.JPEG },
+  );
+  return { uri: result.uri, width: result.width, height: result.height };
 }
 
 /**

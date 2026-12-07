@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
   COLLECTIONS,
   LIMITS,
@@ -26,7 +26,7 @@ import {
 } from '@loane/shared';
 import { db } from '../firebase/config';
 import { saveErrorMessage } from '../firebase/errors';
-import { cropToSquare, uploadFlatPhotoPng, uploadListingPhoto, type PickedPhoto } from '../lib/photo';
+import { uploadFlatPhotoPng, uploadListingPhoto, type PickedPhoto } from '../lib/photo';
 
 /** Photos in the form are either freshly picked or already uploaded. */
 export type FormPhoto =
@@ -156,27 +156,21 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
 
   /** Move a photo to the front — the first photo is the cover. */
   /**
-   * Crop one photo to a centred square, on request.
+   * Swap one photo for its edited version, from the photo editor.
    *
-   * Only a local pick can be cropped. An already-uploaded photo would
+   * Only a local pick can be edited. An already-uploaded photo would
    * mean re-uploading and orphaning the old file in Storage, which is
-   * more machinery than "I picked the wrong shape" deserves — remove
-   * it and add it again.
+   * more machinery than "I want to crop this" deserves: remove it and
+   * add it again. ListingForm says so rather than doing nothing.
    */
-  const cropPhoto = useCallback(
-    async (index: number) => {
-      const target = form.photos[index];
-      if (!target || target.kind !== 'local') return;
-      const square = await cropToSquare(target.picked);
-      setForm((current) => ({
-        ...current,
-        photos: current.photos.map((p, i) =>
-          i === index ? { kind: 'local' as const, picked: square } : p,
-        ),
-      }));
-    },
-    [form.photos],
-  );
+  const replacePhoto = useCallback((index: number, picked: PickedPhoto) => {
+    setForm((current) => ({
+      ...current,
+      photos: current.photos.map((p, i) =>
+        i === index && p.kind === 'local' ? { kind: 'local' as const, picked } : p,
+      ),
+    }));
+  }, []);
 
   const makeCover = useCallback((index: number) => {
     setForm((current) => {
@@ -228,9 +222,14 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
       setSaving(true);
       setError(null);
       try {
+        // A new listing needs doc(collection(...)) to mint its id.
+        // doc(db, 'listings') with no id is not "a new document": the
+        // Firestore SDK rejects it outright ("Document references must
+        // have an even number of segments"), which is what stopped Add
+        // to Closet saving at all.
         const ref = existingId
           ? doc(db, COLLECTIONS.listings, existingId)
-          : doc(db, COLLECTIONS.listings);
+          : doc(collection(db, COLLECTIONS.listings));
 
         const photos: ImageRef[] = [];
         for (const [index, photo] of form.photos.entries()) {
@@ -347,7 +346,7 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
     toggleOccasion,
     addPhoto,
     removePhoto,
-    cropPhoto,
+    replacePhoto,
     makeCover,
     draft,
     error,

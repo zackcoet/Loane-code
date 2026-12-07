@@ -1,155 +1,85 @@
 /**
- * The Loane mark: two filled circles overlapping in butter.
+ * The Loane mark: Ella's two interlocking rings, lime and red.
+ * EXPERIMENT, December 2026.
  *
- * A light ballet circle with a ballet ring, a cherry circle with a
- * merlot ring, and the lens where they cross is butter — the third
- * colour neither circle has on its own. It replaced the two hairline
- * outline rings in October 2026.
+ * THE EXACT ARTWORK, NOT A REDRAWING. assets/logo-rings.png is Ella's
+ * file with the white background taken out (each pixel un-mixed from
+ * white back to the pure lime or red, so the edges stay smooth on any
+ * background) and cropped tight. A redrawn version was tried first and
+ * Ella's note was to use the real one.
  *
- * DRAWN, NOT AN IMAGE, so it stays crisp behind a 28pt header and at
- * 104pt on the welcome screen without shipping six PNGs. The artwork
- * is brand/logo-flat.svg and the icons are cut from the same geometry
- * by brand/generate-brand.py; OVERLAP and RING below are the same two
- * numbers that file uses, and they have to stay the same two numbers.
- *
- * THE LENS IS A REAL INTERSECTION, not a leaf shape drawn by eye: the
- * right circle, clipped to the left one. Anything else fails to sit on
- * both edges at once and looks wrong at large sizes.
+ * The source is 171 x 175px, so it is crisp up to about 58pt tall on a
+ * 3x iPhone. The welcome screen draws it bigger than that; a larger
+ * export of the artwork would fix the softness there.
  *
  * Two lockups:
  *
- *   mark   the circles alone — the loader, the + sheet, small headers
- *   below  the circles with LOANE letter-spaced underneath
+ *   mark   the rings alone: headers, the loader, the + sheet
+ *   below  the rings with LOANE letter-spaced underneath
  *
- * There is no longer a lockup with the letters sitting ON the circles.
- * The old mark was two outlines, so letters could sit inside them; on
- * filled circles L and O land on cherry and vanish, and the three
- * colours already carry the brand without help. `across` is kept as a
- * name so older screens keep working, and resolves to `below`.
+ * `across` is kept as a name so older screens keep working, and
+ * resolves to `below`.
  */
 
-import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { color, fonts } from '@loane/shared';
+import SOURCE from '../../assets/logo-rings.png';
 
-/** Below this diameter the wordmark is dropped unless asked for. */
-const WORDMARK_INSIDE_MIN = 64;
+/** The artwork's own proportions, width over height. */
+const ASPECT = 171 / 175;
 
 /**
- * How far one circle sits over the other, as a fraction of a diameter.
- * Tuned against Ella's reference on the outline mark and kept: it is
- * what makes the butter lens wide enough to be a shape rather than a
- * seam.
+ * How tall the artwork is drawn, relative to `size`.
+ *
+ * `size` used to mean one circle's diameter, and every screen already
+ * passes a number chosen for that. This keeps the mark taking up about
+ * the same room it did, so no screen has to be re-tuned.
  */
-export const OVERLAP = 0.38;
+const HEIGHT_PER_SIZE = 1.4;
 
-/** Ring weight, as a fraction of a diameter. */
-export const RING = 0.045;
+/** Below this size the wordmark is dropped unless asked for. */
+const WORDMARK_INSIDE_MIN = 64;
 
 const LETTER_WEIGHT = '700' as const;
 
-export interface MarkGeometry {
-  diameter: number;
-  overlap: number;
-  /** The pair's bounding box. */
-  width: number;
-  ring: number;
-}
-
-export function markGeometry(diameter: number): MarkGeometry {
-  return {
-    diameter,
-    overlap: diameter * OVERLAP,
-    width: diameter * (2 - OVERLAP),
-    // Never thinner than 2pt, or the rings disappear in a 28pt header.
-    ring: Math.max(2, Math.round(diameter * RING)),
-  };
-}
-
-/**
- * The five pieces the mark is made of, as plain styles.
- *
- * Exported because LoaneLoader animates them individually — the two
- * circles slide together and the butter arrives last — and the loader
- * must not end up holding a second copy of this geometry.
- *
- * Paint order is fills, lens, then BOTH rings on top, so each circle
- * reads as a whole circle crossing the other rather than one being cut
- * off by the other's fill.
- */
-export function markPieces(size: number) {
-  const g = markGeometry(size);
-  const { diameter, overlap, ring } = g;
-  const rightLeft = diameter - overlap;
-
-  const disc: ViewStyle = {
-    position: 'absolute',
-    top: 0,
-    width: diameter,
-    height: diameter,
-    borderRadius: diameter / 2,
-  };
-
-  return {
-    geometry: g,
-    wrap: { width: g.width, height: diameter } satisfies ViewStyle,
-    leftFill: { ...disc, left: 0, backgroundColor: color.logo.leftFill },
-    rightFill: { ...disc, left: rightLeft, backgroundColor: color.logo.rightFill },
-    /**
-     * The clip. A view the exact shape of the left circle with
-     * `overflow: hidden`, holding a butter circle positioned where the
-     * right one is — so what survives is precisely the intersection.
-     */
-    lensClip: { ...disc, left: 0, overflow: 'hidden' } satisfies ViewStyle,
-    lensCircle: {
-      ...disc,
-      left: rightLeft,
-      backgroundColor: color.logo.overlap,
-    } satisfies ViewStyle,
-    leftRing: { ...disc, left: 0, borderWidth: ring, borderColor: color.logo.leftRing },
-    rightRing: {
-      ...disc,
-      left: rightLeft,
-      borderWidth: ring,
-      borderColor: color.logo.rightRing,
-    },
-  };
+/** The mark's drawn size for a given `size`. Shared with LoaneLoader. */
+export function markBox(size: number) {
+  const height = Math.round(size * HEIGHT_PER_SIZE);
+  return { width: Math.round(height * ASPECT), height };
 }
 
 type Lockup = 'auto' | 'mark' | 'below' | 'across';
 
 interface Props {
-  /** Diameter of one circle, in points. */
+  /** Roughly one ring's diameter, in points. */
   size?: number;
   lockup?: Lockup;
-  /**
-   * The wordmark's colour. NOT the mark's: the circles are three fixed
-   * brand colours and tinting them would make it a different logo.
-   */
+  /** The wordmark's colour. The rings themselves are never tinted. */
   wordmarkTint?: string;
 }
 
+/** The rings alone, as an image. Exported for LoaneLoader. */
+export function Mark({ size }: { size: number }) {
+  return (
+    <Image
+      source={SOURCE}
+      style={markBox(size)}
+      resizeMode="contain"
+      accessibilityRole="image"
+      accessibilityLabel="Loane"
+    />
+  );
+}
+
 export function Logo({ size = 96, lockup = 'auto', wordmarkTint = color.logo.wordmark }: Props) {
-  const p = markPieces(size);
   const resolved: Lockup =
     lockup === 'auto' ? (size >= WORDMARK_INSIDE_MIN ? 'below' : 'mark') : lockup;
 
-  const mark = (
-    <View style={p.wrap} accessibilityRole="image" accessibilityLabel="Loane">
-      <View style={p.leftFill} />
-      <View style={p.rightFill} />
-      <View style={p.lensClip}>
-        <View style={p.lensCircle} />
-      </View>
-      <View style={p.leftRing} />
-      <View style={p.rightRing} />
-    </View>
-  );
-
-  if (resolved === 'mark') return mark;
+  if (resolved === 'mark') return <Mark size={size} />;
 
   return (
     <View style={styles.stack}>
-      {mark}
+      <Mark size={size} />
       <Text
         style={[
           styles.wordmark,

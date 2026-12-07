@@ -71,7 +71,8 @@ export function ProfileGateSheet({ gate }: { gate: ProfileGate }) {
     try {
       if (needsPhone) await save({ phone: normalizePhone(phone) });
       onComplete();
-    } catch {
+    } catch (error) {
+      console.warn('[Loane] profile gate save failed', error);
       setError('Could not save that. Try again.');
     } finally {
       setSaving(false);

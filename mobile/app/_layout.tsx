@@ -121,6 +121,13 @@ function RootNavigator() {
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="post-sheet" options={{ presentation: 'modal' }} />
+      {/* Full screen with the swipe-down gesture OFF: dragging a crop
+          corner downwards would otherwise close the editor, and leaving
+          by a swipe skips the Cancel that tells the opening screen. */}
+      <Stack.Screen
+        name="edit-photo"
+        options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+      />
       <Stack.Screen
         name="menu"
         options={{

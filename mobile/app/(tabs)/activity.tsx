@@ -142,6 +142,11 @@ export default function Activity() {
     <Screen flush>
       <Header
         title="Activity"
+        // Ella's ask. Activity is a tab, but it is mostly reached on the
+        // way to something else, so it gets a way out like any other
+        // page: back to wherever she was, or the Feed if there is no
+        // history (opened from a notification, say).
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/feed'))}
         /*
           The chat bubble that used to live here is gone. Messages is a
           tab now, with its own unread dot visible from every screen,

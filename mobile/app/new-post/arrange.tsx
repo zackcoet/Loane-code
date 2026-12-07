@@ -13,11 +13,9 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
-  ActionSheetIOS,
   Alert,
   FlatList,
   Image,
-  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -34,7 +32,8 @@ import { Icon } from '../../src/components/Icon';
 import { Screen } from '../../src/components/Screen';
 import { Text } from '../../src/components/Text';
 import { usePostDraft, type DraftPhoto } from '../../src/post/postDraft';
-import { cropPhoto, pickPhotos } from '../../src/lib/photo';
+import { pickPhotos } from '../../src/lib/photo';
+import { usePhotoEditor } from '../../src/lib/photoEditor';
 
 const THUMB = 56;
 const THUMB_GAP = spacing.sm;
@@ -44,6 +43,7 @@ export default function ArrangePhotos() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const draft = usePostDraft();
+  const openEditor = usePhotoEditor();
   const [index, setIndex] = useState(0);
   const list = useRef<FlatList<DraftPhoto>>(null);
 
@@ -75,22 +75,33 @@ export default function ArrangePhotos() {
     if (picked.length > 0) draft.addPhotos(picked);
   }
 
-  async function onCrop() {
+  /**
+   * Open the photo editor on the current photo.
+   *
+   * Tags are placed as fractions of the photo, so cropping or rotating
+   * it moves everything under them. Rather than leave a tag pointing at
+   * the wrong garment, editing a tagged photo clears its tags, and she
+   * is asked first.
+   */
+  async function onEdit() {
     if (!current) return;
-    // A square crop from the centre is the one crop worth offering as a
-    // single tap; anything else needs a real crop tool, which iOS only
-    // gives us for a fresh single pick.
-    const { width: w, height: h } = current.picked;
-    const side = Math.min(w, h);
-    await draft.replacePhoto(
-      current.id,
-      await cropPhoto(current.picked, {
-        x: (w - side) / 2 / w,
-        y: (h - side) / 2 / h,
-        width: side / w,
-        height: side / h,
-      }),
-    );
+    const target = current;
+    const run = async () => {
+      const edited = await openEditor(target.picked);
+      if (edited) draft.replacePhoto(target.id, edited);
+    };
+    if (target.tags.length > 0) {
+      Alert.alert(
+        'Edit this photo?',
+        `Its ${target.tags.length === 1 ? 'tag' : `${target.tags.length} tags`} will be removed, because the photo moves under them. You can tag it again after.`,
+        [
+          { text: 'Keep as is', style: 'cancel' },
+          { text: 'Edit', onPress: () => void run() },
+        ],
+      );
+      return;
+    }
+    await run();
   }
 
   function onRemove() {
@@ -115,19 +126,6 @@ export default function ArrangePhotos() {
       return;
     }
     drop();
-  }
-
-  function onPressPhotoActions() {
-    if (Platform.OS !== 'ios') {
-      void onCrop();
-      return;
-    }
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: ['Cancel', 'Crop to square'], cancelButtonIndex: 0 },
-      (choice) => {
-        if (choice === 1) void onCrop();
-      },
-    );
   }
 
   const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -171,11 +169,11 @@ export default function ArrangePhotos() {
           <Icon name="close" size={20} tint={color.role.shared.label} />
         </Pressable>
         <Pressable
-          onPress={onPressPhotoActions}
+          onPress={() => void onEdit()}
           style={styles.overlayButton}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Crop this photo"
+          accessibilityLabel="Edit this photo"
         >
           <Icon name="crop" size={20} tint={color.role.shared.label} />
         </Pressable>

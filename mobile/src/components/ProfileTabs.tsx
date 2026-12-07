@@ -37,6 +37,13 @@ import { Text } from './Text';
 import { useUserListings, useUserPosts } from '../hooks/useProfile';
 import { useIsSaved } from '../hooks/useSaved';
 
+/**
+ * Profile tiles are 3:4, portrait, not square. Ella's call: a garment
+ * is taller than it is wide, and a square grid cut off hems and heads.
+ * Height is width x this.
+ */
+const TILE_TALL = 4 / 3;
+
 const TABS = ['closet', 'posts'] as const;
 type ProfileTab = (typeof TABS)[number];
 
@@ -176,7 +183,7 @@ function ClosetTile({
       }
       style={({ pressed }) => [
         styles.tile,
-        { width: size, height: size },
+        { width: size, height: size * TILE_TALL },
         pressed && styles.pressed,
       ]}
     >
@@ -218,7 +225,7 @@ function PostTile({ post, size, onPress }: { post: Post; size: number; onPress: 
       accessibilityLabel={post.caption || `Look by @${post.author.username}`}
       style={({ pressed }) => [
         styles.tile,
-        { width: size, height: size },
+        { width: size, height: size * TILE_TALL },
         pressed && styles.pressed,
       ]}
     >

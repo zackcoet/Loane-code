@@ -113,18 +113,22 @@ export default function Feed() {
   return (
     <Screen flush>
       {/* Menu left, mark centred, messages right — Instagram's shape,
-          and what Ella's mockup draws. The mark is our own Logo
-          component rather than the mockup's image, which clips the L
-          and the E. */}
+          and what Ella's mockup draws. The rings alone, no LOANE:
+          Ella's call, December 2026. */}
       <View style={styles.header}>
+        {/* The mark is centred on the SCREEN, not in the gap between
+            the buttons. One button on the left and two on the right put
+            the gap's middle 22pt left of centre. Drawn first, on a layer
+            across the whole row, so the buttons sit on top of it, and
+            pointerEvents none so it never takes a tap meant for them. */}
+        <View style={styles.logoLayer} pointerEvents="none">
+          <Logo size={30} lockup="mark" />
+        </View>
         <IconButton
           name="menu"
           onPress={() => router.push('/menu')}
           accessibilityLabel="Open menu"
         />
-        <View style={styles.logoLift}>
-          <Logo size={30} lockup="below" />
-        </View>
         {/*
           SEARCH, not the chat bubble. Ella's swap: Discover is what
           somebody reaches for from a feed — "I want that, where do I
@@ -307,7 +311,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.sm,
   },
-  logoLift: { transform: [{ translateY: -4 }] },
+  logoLayer: {
+    // Written out rather than StyleSheet.absoluteFillObject, which is
+    // missing from the React Native typings in this project.
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tabs: {
     flexDirection: 'row',
     borderBottomWidth: StyleSheet.hairlineWidth,

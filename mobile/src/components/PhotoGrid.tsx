@@ -22,23 +22,20 @@ interface Props {
   onAdd: () => void;
   onRemove: (index: number) => void;
   onMakeCover: (index: number) => void;
-  /**
-   * Crop this one to a centred square. Optional: photos keep their own
-   * shape now, and this is the way back for a shot that suits a square.
-   */
-  onCrop?: (index: number) => void;
+  /** Open the photo editor (crop, rotate, flip) on this one. Optional. */
+  onEdit?: (index: number) => void;
   /** True while an upload is in flight. */
   busy?: boolean;
 }
 
-export function PhotoGrid({ photos, max, onAdd, onRemove, onMakeCover, onCrop, busy }: Props) {
+export function PhotoGrid({ photos, max, onAdd, onRemove, onMakeCover, onEdit, busy }: Props) {
   const openMenu = (index: number) => {
     const isCover = index === 0;
     // Built as a list so the two optional entries cannot get out of
     // step with the indexes the handler checks.
     const actions: { label: string; run: () => void; destructive?: boolean }[] = [
       ...(isCover ? [] : [{ label: 'Make cover', run: () => onMakeCover(index) }]),
-      ...(onCrop ? [{ label: 'Crop to square', run: () => onCrop(index) }] : []),
+      ...(onEdit ? [{ label: 'Edit photo', run: () => onEdit(index) }] : []),
       { label: 'Remove photo', run: () => onRemove(index), destructive: true },
     ];
     const options = ['Cancel', ...actions.map((a) => a.label)];

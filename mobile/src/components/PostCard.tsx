@@ -26,6 +26,7 @@ import {
 } from '@loane/shared';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { TaggablePhoto } from './TaggablePhoto';
 import { TaggedPieces } from './TaggedPieces';
 import { Text } from './Text';
@@ -49,6 +50,9 @@ interface Props {
   /** Opens Try-On with this look's pieces. Absent on screens without it. */
   onTryOnLook?: (listingIds: string[]) => void;
 }
+
+/** The poster's photo on the name row. */
+const AVATAR_SIZE = 36;
 
 export function PostCard({
   post,
@@ -155,7 +159,7 @@ export function PostCard({
           accessibilityLabel={`Open @${post.author.username}'s closet`}
           onPress={() => onPressAuthor(post.author.username)}
         >
-          <Avatar url={post.author.photoUrl} name={post.author.displayName} size={36} />
+          <Avatar url={post.author.photoUrl} name={post.author.displayName} size={AVATAR_SIZE} />
           {/* Her name, not her handle. A feed of @handles reads like a
               directory; "Juliet J" reads like a person you might rent a
               dress from. The handle still prefixes the caption below,
@@ -172,6 +176,24 @@ export function PostCard({
             just not printed over the top of her outfit. */}
 
         <View style={styles.spacer} />
+        {/*
+          Save the whole look to Closet Crushes, Pinterest-style. Ella's
+          ask: on EVERY look, tagged or not, because a look is worth
+          keeping as inspiration whether or not its pieces are listed.
+          It lands in the Looks tab of Closet Crushes. The single pieces
+          are saved from the hearts on the tag banners on the photo.
+
+          This replaced the bookmark in the action row, which did the
+          same save; two buttons for one thing is one too many.
+        */}
+        <IconButton
+          name={saved.on ? 'heart' : 'heart-outline'}
+          onPress={() => void saved.toggle()}
+          style={styles.rowHeart}
+          accessibilityLabel={
+            saved.on ? 'Remove this look from Closet Crushes' : 'Save this look to Closet Crushes'
+          }
+        />
         {onEdit ? (
           <Pressable
             onPress={onEdit}
@@ -224,7 +246,7 @@ export function PostCard({
         </View>
       ) : null}
 
-      {/* Like, comment, send on the left; save on the right. */}
+      {/* Like, comment, send. Saving moved to the heart on the name row. */}
       <View style={styles.actions}>
         <Action
           icon={liked.on ? 'heart' : 'heart-outline'}
@@ -249,12 +271,6 @@ export function PostCard({
             onPress={onPressSend}
           />
         )}
-        <View style={styles.spacer} />
-        <Action
-          icon={saved.on ? 'bookmark' : 'bookmark-outline'}
-          label={saved.on ? 'Remove from wishlist' : 'Save this look'}
-          onPress={() => void saved.toggle()}
-        />
       </View>
 
       <View style={styles.footer}>
@@ -436,6 +452,11 @@ const styles = StyleSheet.create({
   author: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
   username: { fontWeight: '600', flexShrink: 1 },
   more: { padding: spacing.xs },
+  /**
+   * The heart's 44pt tap target is taller than the 36pt avatar beside
+   * it. Pulled in by the difference so the row keeps its old height.
+   */
+  rowHeart: { marginVertical: -(controls.minTapTarget - AVATAR_SIZE) / 2 },
   counter: {
     position: 'absolute',
     top: spacing.sm,

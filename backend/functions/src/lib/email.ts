@@ -121,9 +121,9 @@ function plainText({ code, firstName }: Omit<VerificationEmail, 'to'>): string {
 function html({ code, firstName }: Omit<VerificationEmail, 'to'>): string {
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:0;background:${color.brand.cream};">
+  <body style="margin:0;padding:0;background:${color.surface.section};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-           style="background:${color.brand.cream};padding:40px 16px;">
+           style="background:${color.surface.section};padding:40px 16px;">
       <tr>
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
@@ -131,7 +131,7 @@ function html({ code, firstName }: Omit<VerificationEmail, 'to'>): string {
             <tr>
               <td align="center"
                   style="font-family:Georgia,'Times New Roman',serif;font-size:22px;
-                         letter-spacing:6px;color:${color.brand.merlot};padding-bottom:28px;">
+                         letter-spacing:6px;color:${color.text.heading};padding-bottom:28px;">
                 ${brand.name.toUpperCase()}
               </td>
             </tr>
@@ -144,7 +144,7 @@ function html({ code, firstName }: Omit<VerificationEmail, 'to'>): string {
             <tr>
               <td align="center"
                   style="font-family:Helvetica,Arial,sans-serif;font-size:40px;
-                         font-weight:bold;letter-spacing:10px;color:${color.brand.merlot};
+                         font-weight:bold;letter-spacing:10px;color:${color.text.heading};
                          padding:8px 0 8px 12px;">
                 ${code}
               </td>

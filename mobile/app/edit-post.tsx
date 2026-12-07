@@ -96,7 +96,8 @@ export default function EditPost() {
       });
       logEvent('post_edit', { surface: 'feed', targetType: 'post', targetId: post.id });
       router.back();
-    } catch {
+    } catch (error) {
+      console.warn('[Loane] post edit failed', error);
       setError('Could not save that. Try again.');
     } finally {
       setSaving(false);

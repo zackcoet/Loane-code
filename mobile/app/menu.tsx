@@ -51,7 +51,7 @@ const ITEMS: Item[] = [
   // second door to the same room is just something else to scan past.
   { label: 'Activity', icon: 'notifications-outline', href: '/(tabs)/activity' },
   { label: 'Find Friends', icon: 'person-add-outline', href: '/contacts' },
-  { label: 'Search Students', icon: 'search-outline', href: '/find-friends' },
+  { label: 'Find People', icon: 'search-outline', href: '/find-friends' },
   { label: 'Invite Friends', icon: 'share-outline', href: '/invite-friends' },
   /*
     Payouts is hidden until Stripe exists. The screen is a placeholder

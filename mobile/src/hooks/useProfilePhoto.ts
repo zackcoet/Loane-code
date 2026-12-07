@@ -54,7 +54,10 @@ export function useProfilePhoto({ onPicked }: Options = {}) {
             meta: { field: 'photo' },
           });
         }
-      } catch {
+      } catch (error) {
+        // The alert stays plain for her; the real reason goes to the dev
+        // log, because "could not upload" alone left nothing to go on.
+        console.warn('[Loane] profile photo failed', error);
         Alert.alert('Loane', 'Could not upload that photo. Try again.');
       } finally {
         setUploading(false);
