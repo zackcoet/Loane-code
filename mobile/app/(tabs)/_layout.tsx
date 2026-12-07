@@ -160,6 +160,8 @@ export default function TabsLayout() {
           tabBarInactiveTintColor: color.text.muted,
           // No height, no padding. See the rule at the top of this file.
           tabBarStyle: styles.bar,
+          // The icon's OWN box, not the bar. See styles.iconBox.
+          tabBarIconStyle: styles.iconBox,
           tabBarShowLabel: false,
         }}
       >
@@ -266,6 +268,17 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: color.border.default,
     overflow: 'visible',
+  },
+  /**
+   * The box React Navigation draws each icon in. Its default is the
+   * UIKit glyph box, 31 wide by 28 tall, and our icons are iconSize.tab
+   * (33). A 33pt glyph in a 28pt box had its bottom sliced flat on a
+   * real iPhone. Sizing the box to the glyph fixes that without touching
+   * the bar's height, so the rule at the top of this file still holds.
+   */
+  iconBox: {
+    width: iconSize.tab,
+    height: iconSize.tab,
   },
   /*
     NO tabBarItemStyle. Forcing the item to the row height pinned the
