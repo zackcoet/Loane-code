@@ -24,6 +24,7 @@ import { Screen } from '../../src/components/Screen';
 import { Text } from '../../src/components/Text';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { useUserListings } from '../../src/hooks/useProfile';
+import { useRentedListings } from '../../src/hooks/useRentedListings';
 import { usePostDraft } from '../../src/post/postDraft';
 import { createPost } from '../../src/firebase/callables';
 import { callableErrorMessage } from '../../src/firebase/errors';
@@ -35,6 +36,10 @@ export default function PostPreview() {
   const router = useRouter();
   const { profile } = useAuth();
   const { items: myListings } = useUserListings(profile?.uid);
+  const { items: rentedListings } = useRentedListings();
+  // Her own pieces and the ones she rented; either can be tagged.
+  const findListing = (id: string) =>
+    myListings.find((l) => l.id === id) ?? rentedListings.find((l) => l.id === id);
   const draft = usePostDraft();
   const banner = useSuccessBanner();
   const [sharing, setSharing] = useState(false);
@@ -53,7 +58,7 @@ export default function PostPreview() {
   }
 
   const summaryOf = (listingId: string): ListingSummary | null => {
-    const listing = myListings.find((l) => l.id === listingId);
+    const listing = findListing(listingId);
     if (!listing) return null;
     return {
       listingId: listing.id,
@@ -71,18 +76,18 @@ export default function PostPreview() {
     width: photo.picked.width,
     height: photo.picked.height,
     tags: photo.tags.map((tag) => {
-      const listing = myListings.find((l) => l.id === tag.listingId);
+      const listing = findListing(tag.listingId);
       return {
         x: tag.x,
         y: tag.y,
         listingId: tag.listingId,
-        ownerUid: profile.uid,
+        ownerUid: listing?.ownerUid ?? profile.uid,
         label: {
           name: listing?.name ?? 'Your item',
           coverUrl: listing?.coverUrl ?? null,
           priceCents3Day: listing?.pricing?.threeDayCents ?? null,
           salePriceCents: listing?.salePriceCents ?? null,
-          ownerUsername: profile.username,
+          ownerUsername: listing?.owner.username ?? profile.username,
         },
       };
     }),

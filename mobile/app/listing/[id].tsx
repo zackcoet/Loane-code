@@ -33,6 +33,7 @@ import {
 import { Avatar } from '../../src/components/Avatar';
 import { Button } from '../../src/components/Button';
 import { ListingActions } from '../../src/components/ListingActions';
+import { ListingCard } from '../../src/components/ListingCard';
 import { ProfileGateSheet } from '../../src/components/ProfileGateSheet';
 import { useProfileGate } from '../../src/hooks/useProfileGate';
 import { isTryOnEligible, useTryOnEnabled } from '../../src/hooks/useTryOn';
@@ -50,6 +51,8 @@ import { useUnavailableDates } from '../../src/hooks/useBookings';
 import { useUserById } from '../../src/hooks/useProfile';
 import { useIsSaved } from '../../src/hooks/useSaved';
 import { usePostsTagging } from '../../src/hooks/usePostsTagging';
+import { useSimilarListings } from '../../src/hooks/useSimilarListings';
+import { useWearWith } from '../../src/hooks/useWearWith';
 import { useOpenChat } from '../../src/hooks/useOpenChat';
 import { ReportSheet } from '../../src/components/ReportSheet';
 import { logEvent } from '../../src/analytics/events';
@@ -61,6 +64,8 @@ const CONDITION_LABELS: Record<Condition, string> = {
   well_loved: 'Well loved',
 };
 
+/** Wide enough for a name and a price, narrow enough to hint at more. */
+const SIMILAR_WIDTH = 140;
 
 export default function ListingDetail() {
   // Renting or buying means meeting another student in person, so
@@ -76,6 +81,8 @@ export default function ListingDetail() {
   const { listing, loading, notFound } = useListing(id);
   const { saved, toggle } = useIsSaved(id);
   const seenIn = usePostsTagging(id);
+  const similar = useSimilarListings(listing);
+  const wearWith = useWearWith(listing, seenIn.posts);
   const chat = useOpenChat();
   // Read live: a rating copied onto the listing would go stale the
   // moment somebody reviewed her.
@@ -324,6 +331,91 @@ export default function ListingDetail() {
               </ScrollView>
             )}
           </View>
+
+          {/*
+            What completes the outfit. Real looks first, then the
+            styling rules — see useWearWith. Absent when nothing passes
+            the rules: a bad suggestion costs more than a missing row.
+          */}
+          {wearWith.items.length > 0 ? (
+            <View style={styles.seenIn}>
+              <Text variant="label">Wear it with</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.seenInScroll}
+                contentContainerStyle={styles.seenInRow}
+              >
+                {wearWith.items.map(({ listing: piece, lookCount }, at) => (
+                  <View key={piece.id} style={{ width: SIMILAR_WIDTH }}>
+                    <ListingCard
+                      listing={piece}
+                      width={SIMILAR_WIDTH}
+                      hideSave={piece.ownerUid === profile?.uid}
+                      onPress={() => {
+                        logEvent('wear_it_with_tap', {
+                          surface: 'listing',
+                          targetType: 'listing',
+                          targetId: piece.id,
+                          meta: {
+                            fromListingId: listing.id,
+                            position: at,
+                            source: lookCount > 0 ? 'look' : 'rules',
+                          },
+                        });
+                        router.push({ pathname: '/listing/[id]', params: { id: piece.id } });
+                      }}
+                      onPressOwner={(username) => router.push(`/u/${username}`)}
+                    />
+                    <Text variant="caption" tone="muted" numberOfLines={1} style={styles.wearWhy}>
+                      {lookCount > 0
+                        ? `Styled together in ${lookCount} look${lookCount === 1 ? '' : 's'}`
+                        : piece.ownerUid === listing.ownerUid
+                          ? 'Same closet · one pickup'
+                          : CATEGORY_LABELS[piece.category]}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {/*
+            So the page is not a dead end: if this one is not right, or
+            not free that weekend, here is the next thing to want. Absent
+            rather than empty when nothing matches — an empty "Similar"
+            box says the app has nothing, which is worse than silence.
+          */}
+          {similar.items.length > 0 ? (
+            <View style={styles.seenIn}>
+              <Text variant="label">Similar pieces</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.seenInScroll}
+                contentContainerStyle={styles.seenInRow}
+              >
+                {similar.items.map((piece, at) => (
+                  <ListingCard
+                    key={piece.id}
+                    listing={piece}
+                    width={SIMILAR_WIDTH}
+                    hideSave={piece.ownerUid === profile?.uid}
+                    onPress={() => {
+                      logEvent('similar_piece_tap', {
+                        surface: 'listing',
+                        targetType: 'listing',
+                        targetId: piece.id,
+                        meta: { fromListingId: listing.id, position: at },
+                      });
+                      router.push({ pathname: '/listing/[id]', params: { id: piece.id } });
+                    }}
+                    onPressOwner={(username) => router.push(`/u/${username}`)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -382,9 +474,7 @@ export default function ListingDetail() {
             )
           }
           onOwnIt={() =>
-            gate.run('buy', () =>
-              router.push({ pathname: '/own-it', params: { id: listing.id } }),
-            )
+            gate.run('buy', () => router.push({ pathname: '/own-it', params: { id: listing.id } }))
           }
         />
         {/* Try it on sits between the two buying actions and messaging:
@@ -398,9 +488,7 @@ export default function ListingDetail() {
             variant="outline"
             // Straight into the dressing room with this piece on,
             // rather than a body-choice screen she has already answered.
-            onPress={() =>
-              router.push({ pathname: '/try-on', params: { listing: listing.id } })
-            }
+            onPress={() => router.push({ pathname: '/try-on', params: { listing: listing.id } })}
           />
         ) : null}
 
@@ -446,7 +534,9 @@ function AvailabilityStrip({ listing }: { listing: Listing }) {
           <Text variant="caption" tone="muted" uppercase={false}>
             {Number(d.slice(-2))}
           </Text>
-          <View style={[styles.stripBar, unavailable.has(d) ? styles.stripOut : styles.stripFree]} />
+          <View
+            style={[styles.stripBar, unavailable.has(d) ? styles.stripOut : styles.stripFree]}
+          />
         </View>
       ))}
     </View>
@@ -527,6 +617,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface.muted,
   },
   seenInWho: { marginTop: 4 },
+  // Pulled up under the card, whose own bottom margin is for grids.
+  wearWhy: { marginTop: -spacing.md },
   // A column now: the pitch and the two buttons stack, with Message
   // underneath. It was a row of three, which left no room for a price
   // on anything.

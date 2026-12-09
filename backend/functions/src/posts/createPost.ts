@@ -3,6 +3,7 @@ import { logger } from 'firebase-functions';
 import {
   COLLECTIONS,
   LIMITS,
+  TAGGABLE_RENTAL_STATUSES,
   isOccasion,
   type Listing,
   type Occasion,
@@ -114,9 +115,11 @@ export const createPost = onCall<CreatePostInput, Promise<CreatePostResult>>(
       if (!snap.exists) throw notFound('One of the pieces you tagged is no longer listed.');
 
       const listing = snap.data() as Listing;
-      if (listing.ownerUid !== author.uid) {
-        // Launch rule. Relaxing it is this check and nothing else.
-        throw failed('For now you can only tag pieces from your own closet.');
+      // Her own closet, or a piece she really rented and had in her
+      // hands. Checked against the booking itself, so the app cannot
+      // claim a rental that never happened. See docs/post-tagging.md.
+      if (listing.ownerUid !== author.uid && !(await hasRented(author.uid, listingId))) {
+        throw failed('You can tag pieces from your closet, or pieces you have rented.');
       }
       if (listing.status !== 'active') {
         throw failed(`"${listing.name}" isn't active, so it can't be tagged yet.`);
@@ -240,4 +243,23 @@ function parseScheduledAt(value: string | null | undefined): Date | null {
   }
 
   return parsed;
+}
+
+/**
+ * Whether she rented this piece and actually had it.
+ *
+ * Equality filters only, so Firestore answers it from its automatic
+ * single-field indexes; the stage is checked here rather than in the
+ * query so no composite index is needed. A student rents the same piece
+ * a handful of times at most, so reading them all is cheap.
+ */
+async function hasRented(uid: string, listingId: string): Promise<boolean> {
+  const snap = await db()
+    .collection(COLLECTIONS.bookings)
+    .where('listingId', '==', listingId)
+    .where('renterUid', '==', uid)
+    .get();
+  return snap.docs.some((d) =>
+    (TAGGABLE_RENTAL_STATUSES as readonly string[]).includes(d.get('status')),
+  );
 }

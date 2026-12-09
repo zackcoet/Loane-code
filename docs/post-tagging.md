@@ -79,6 +79,18 @@ pinned to the photos.
 
 ### 5. Your own closet only — for now, and by a rule, not by shape
 
+> **Updated 2026-12-08 (experiment, not yet live):** you may also tag a
+> piece **you rented and actually had** — a booking of yours for that
+> listing at `with_renter`, `returned` or `completed`
+> (`TAGGABLE_RENTAL_STATUSES`). `createPost` checks the booking itself, so
+> the app cannot claim a rental. The picker shows these under "Pieces
+> you've rented". Why: each listing is one physical piece, so under the
+> own-closet rule "Seen in posts" could only ever show the owner. A renter
+> posting the dress she wore is the social side handing the owner her
+> next customer. The original reasoning below still holds for tagging a
+> piece you never had.
+
+
 **At launch you may only tag your own pieces.** Two reasons: someone
 tagging a friend's listing without asking is a small harassment vector, and
 at launch almost every post will feature the poster's own closet anyway.

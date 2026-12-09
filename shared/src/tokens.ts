@@ -88,6 +88,35 @@ export const palette = {
   shadow08: 'rgba(0, 0, 0, 0.08)',
 } as const;
 
+/**
+ * What each garment colour LOOKS like, for the dot on a colour chip.
+ *
+ * Not brand colours and never used as ink or a fill anywhere else: these
+ * describe a piece of clothing. Keys match COLOR_NAMES in constants.ts.
+ * A print has no one colour, so its dot is two halves.
+ */
+const garment = {
+  black: ['#111111'],
+  white: ['#FFFFFF'],
+  cream: ['#F3EAD7'],
+  tan: ['#C9A57A'],
+  brown: ['#6B4228'],
+  grey: ['#9A9A9A'],
+  denim: ['#5A7BA6'],
+  navy: ['#1F2D4F'],
+  blue: ['#3E7CE0'],
+  green: ['#3F8F52'],
+  yellow: ['#F2CF3B'],
+  orange: ['#EE8434'],
+  red: ['#D3263A'],
+  garnet: ['#73000A'],
+  pink: ['#F2A7C3'],
+  purple: ['#7E4FB8'],
+  gold: ['#CFAE5A'],
+  silver: ['#C9CCD1'],
+  print: ['#F2A7C3', '#3E7CE0'],
+} as const;
+
 // ---------------------------------------------------------------------------
 // Layer 2 — named by purpose
 // ---------------------------------------------------------------------------
@@ -247,6 +276,10 @@ export const color = {
     /** The lift under a white card. Barely there, on purpose. */
     card: palette.shadow08,
   },
+  /** The dot on a garment colour chip. See `garment` above. */
+  swatch: garment,
+  /** Ring around a swatch, so white and cream show on a white page. */
+  swatchRing: palette.line18,
 } as const;
 
 // ---------------------------------------------------------------------------

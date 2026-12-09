@@ -11,9 +11,11 @@ import { collection, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/fi
 import {
   COLLECTIONS,
   LIMITS,
+  MAX_COLORS,
   dollarsToCents,
   validateListingDraft,
   type Category,
+  type ColorName,
   type Condition,
   type ImageRef,
   type IsoDate,
@@ -41,6 +43,8 @@ export interface ListingFormState {
   shoeSize: ShoeSize | null;
   condition: Condition;
   occasions: Occasion[];
+  /** Main colour first. Feeds "Wear it with". */
+  colorNames: ColorName[];
   intent: ListingIntent | null;
   /** Kept as typed text so "12.5" behaves while she is still typing. */
   oneDay: string;
@@ -72,6 +76,7 @@ export const EMPTY_FORM: ListingFormState = {
   shoeSize: null,
   condition: 'like_new',
   occasions: [],
+  colorNames: [],
   intent: null,
   oneDay: '',
   threeDay: '',
@@ -127,6 +132,22 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
     },
     [],
   );
+
+  /**
+   * Tapping a colour adds it at the end, so the first one she picks is
+   * the main colour. Tapping it again takes it off. A fourth is ignored
+   * rather than replacing one, so nothing she chose disappears.
+   */
+  const toggleColor = useCallback((name: ColorName) => {
+    setForm((current) => {
+      if (current.colorNames.includes(name)) {
+        return { ...current, colorNames: current.colorNames.filter((c) => c !== name) };
+      }
+      if (current.colorNames.length >= MAX_COLORS) return current;
+      return { ...current, colorNames: [...current.colorNames, name] };
+    });
+    setError(null);
+  }, []);
 
   const toggleOccasion = useCallback((occasion: Occasion) => {
     setForm((current) => ({
@@ -192,6 +213,7 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
       shoeSize: form.shoeSize,
       condition: form.condition,
       occasions: form.occasions,
+      colorNames: form.colorNames,
       intent: form.intent,
       oneDayCents: toCents(form.oneDay),
       threeDayCents: toCents(form.threeDay),
@@ -286,7 +308,7 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
           shoeSize: form.shoeSize,
           condition: form.condition,
           occasions: form.occasions,
-          colorNames: [],
+          colorNames: form.colorNames,
           photos,
           coverUrl: photos[0]?.url ?? null,
           flatPhoto: flatPhoto,
@@ -344,6 +366,7 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
     hydrate,
     set,
     toggleOccasion,
+    toggleColor,
     addPhoto,
     removePhoto,
     replacePhoto,

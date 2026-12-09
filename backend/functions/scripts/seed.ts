@@ -43,6 +43,7 @@ import {
   type Booking,
   type Campus,
   type Category,
+  type ColorName,
   type Listing,
   type Occasion,
   type Condition,
@@ -249,6 +250,58 @@ const TRYABLE_SAVES_PER_USER = 8;
  * the marketplace looks like a campus instead of fifteen identical
  * wardrobes.
  */
+
+/**
+ * Each seeded piece's colours, main first, read off its name and photo.
+ * So "Wear it with" has colours to match on in the emulator; a real
+ * listing gets these from the picker on Add to Closet.
+ */
+const SEED_COLORS: Record<string, ColorName[]> = {
+  'Black Satin Cowl-Neck Camisole': ['black'],
+  'Burgundy Ribbed Knit Tank': ['garnet'],
+  'Light Blue Striped Oversized Shirt': ['blue', 'white'],
+  'White Eyelet Corset Top': ['white'],
+  'Pastel Pink Pearl-Button Cardigan': ['pink'],
+  'Black Structured Bodycon Mini': ['black'],
+  'Emerald Satin Cowl-Neck Gown': ['green'],
+  'Ivory Puff-Sleeve Tiered Dress': ['cream'],
+  'Pastel Blue Floral Tiered Sundress': ['print', 'blue'],
+  'Pastel Yellow Floral Sundress': ['print', 'yellow'],
+  'Red Gingham Bow-Tie Mini Dress': ['print', 'red'],
+  'Light Blue Straight-Leg Jeans': ['denim'],
+  'Light Grey Ruffled Sweat Shorts': ['grey'],
+  'Light-Wash Frayed Denim Shorts': ['denim'],
+  'Red Gingham Ruffle Shorts': ['print', 'red'],
+  'Black Satin Slip Dress': ['black'],
+  'Emerald Satin Gown': ['green'],
+  'Champagne Sequin Mini': ['gold'],
+  'Navy Wrap Midi': ['navy'],
+  'White Eyelet Two-Piece': ['white'],
+  'Garnet Gameday Dress': ['garnet'],
+  'Garnet Corset Top': ['garnet'],
+  'White Denim Mini Skirt': ['white'],
+  'Black Cowboy Boots': ['black'],
+  'Ivory Linen Set': ['cream'],
+  'Pastel Pink Midi': ['pink'],
+  'Structured Tote': ['tan'],
+  'Vintage Silk Slip Dress': ['cream'],
+  'Black Faux Leather Pants': ['black'],
+  'Ruffle Halter Top': ['white'],
+  'Strappy Heels': ['gold'],
+  'Gingham Mini Dress': ['print', 'blue'],
+  'Cropped Denim Jacket': ['denim'],
+  'Crochet Beach Set': ['cream'],
+  'Woven Straw Bag': ['tan'],
+  'Tortoise Sunglasses': ['brown'],
+  'Gold Hoop Set': ['gold'],
+  'Pearl Drop Earrings': ['white', 'gold'],
+  'Cream Cropped Cardigan': ['cream'],
+  'Black Wide Leg Trousers': ['black'],
+  'Linen Button Down': ['white'],
+  'Polka Dot Mini Dress': ['print', 'black'],
+  'Suede Ankle Boots': ['tan'],
+};
+
 const DEMO_GARMENTS: SeedItem[] = [
   // --- Tops -------------------------------------------------------------
   {
@@ -304,7 +357,8 @@ const DEMO_GARMENTS: SeedItem[] = [
     rent: 14,
     sale: 34,
     value: 85,
-    description: 'White eyelet corset with boning and a little tie at the bust. Structured, not stiff.',
+    description:
+      'White eyelet corset with boning and a little tie at the bust. Structured, not stiff.',
     flatFile: 'demo-corset.jpg',
   },
 
@@ -336,7 +390,8 @@ const DEMO_GARMENTS: SeedItem[] = [
     rent: 24,
     sale: null,
     value: 160,
-    description: 'Black square-neck bodycon. Thick straps, holds its shape, no adjusting all night.',
+    description:
+      'Black square-neck bodycon. Thick straps, holds its shape, no adjusting all night.',
     flatFile: 'demo-bodycon.jpg',
   },
   {
@@ -350,7 +405,8 @@ const DEMO_GARMENTS: SeedItem[] = [
     rent: 38,
     sale: null,
     value: 240,
-    description: 'Floor-length emerald satin with a cowl neck and a thigh slit. Worn to one formal.',
+    description:
+      'Floor-length emerald satin with a cowl neck and a thigh slit. Worn to one formal.',
     flatFile: 'demo-gown.jpg',
   },
   {
@@ -364,7 +420,8 @@ const DEMO_GARMENTS: SeedItem[] = [
     rent: 26,
     sale: 68,
     value: 150,
-    description: 'Ivory midi with puff sleeves and a tiered skirt. Graduation photos, rehearsal dinners.',
+    description:
+      'Ivory midi with puff sleeves and a tiered skirt. Graduation photos, rehearsal dinners.',
     flatFile: 'demo-ivory.jpg',
   },
   {
@@ -406,7 +463,8 @@ const DEMO_GARMENTS: SeedItem[] = [
     rent: 18,
     sale: 42,
     value: 90,
-    description: 'Red gingham mini with tie straps and a full skirt. Made for a Saturday in Columbia.',
+    description:
+      'Red gingham mini with tie straps and a full skirt. Made for a Saturday in Columbia.',
     flatFile: 'demo-ginghamdress.jpg',
   },
 
@@ -1074,9 +1132,7 @@ async function main(): Promise<void> {
       accident, and this script will one day be pointed at a real
       project.
     */
-    const demoPassword = student.demo
-      ? process.env[student.demo.passwordEnv]?.trim()
-      : undefined;
+    const demoPassword = student.demo ? process.env[student.demo.passwordEnv]?.trim() : undefined;
     if (student.demo && !demoPassword) {
       console.warn(
         `Skipped ${student.demo.email}: ${student.demo.passwordEnv} is not set in backend/functions/.env.`,
@@ -1311,7 +1367,7 @@ async function main(): Promise<void> {
         shoeSize: item.shoeSize,
         condition: item.condition,
         occasions: item.occasions,
-        colorNames: [],
+        colorNames: SEED_COLORS[item.name] ?? [],
         photos,
         coverUrl: photos[0]!.url,
         intent,
@@ -1705,7 +1761,6 @@ async function main(): Promise<void> {
       likeCount += 1;
     }
 
-
     /*
       Saved LOOKS, not just saved pieces.
 
@@ -1828,7 +1883,6 @@ async function main(): Promise<void> {
         await saveListing(listing);
       }
     }
-
   }
   console.warn(
     `Created ${followCount} follows, ${likeCount} likes and ${postSaveCount} saved looks`,

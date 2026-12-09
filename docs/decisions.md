@@ -1234,3 +1234,35 @@ deploys hides this kind of drift rather than avoiding it.
 
 **`npm run live` / `npm run practice`** switch the phone app between
 loane-code and the emulators, and say out loud which one you are on.
+
+## 2026-12-08 — Renters may tag a piece they rented (Ella's experiment)
+
+**Status: built on the experiment branch only. Not deployed. Needs
+Zack's OK before it goes live.**
+
+Ella's observation: every listing is one physical garment, so under the
+own-closet tagging rule only the owner could ever tag it, and "Seen in
+posts" could only ever show the owner's own looks. The person most
+likely to post a piece other than its owner is the girl who rented it.
+
+**Decision:** a post may tag a listing the author owns, OR one she has a
+booking for at `with_renter`, `returned` or `completed` — she had it in
+her hands. Not `confirmed` (not picked up yet), and not `disputed` (a
+look should not land in the middle of a damage claim). The list is
+`TAGGABLE_RENTAL_STATUSES` in shared, used by both `createPost` and the
+tag picker, so the picker never offers something the server refuses.
+
+The check is two equality filters on bookings, answered by Firestore's
+automatic single-field indexes, with the status filtered in code — no
+new composite index, on purpose.
+
+**Deliberately not built yet:** a "remove this tag" control for the
+owner. Only real renters can tag, which takes most of the harassment
+risk out; revisit if owners ask for it.
+
+Also on the same branch, same day: **"Wear it with"** (styling rules in
+`shared/src/styling.ts` plus pieces co-tagged in real looks, ranked
+first), **garment colours** on listings (`COLOR_NAMES`, up to 3, main
+first), and **"Similar pieces"**. New events `similar_piece_tap` and
+`wear_it_with_tap`; the rules list was updated to match.
+

@@ -24,6 +24,9 @@ import {
   LIMITS,
   OCCASIONS,
   OCCASION_LABELS,
+  COLOR_LABELS,
+  COLOR_NAMES,
+  MAX_COLORS,
   SHOE_SIZES,
   SIZES,
   color,
@@ -80,6 +83,7 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
     form,
     set,
     toggleOccasion,
+    toggleColor,
     addPhoto,
     removePhoto,
     replacePhoto,
@@ -356,6 +360,32 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
             onPress={() => toggleOccasion(value)}
           />
         ))}
+      </View>
+
+      {/*
+        Feeds "Wear it with" on the item page: colour is half of whether
+        two pieces go together. Optional — a piece with no colours still
+        gets suggestions, matched on occasion alone.
+      */}
+      <Text variant="label" style={styles.section}>
+        Colours
+      </Text>
+      <Text variant="bodySmall" tone="muted" style={styles.hint}>
+        Up to {MAX_COLORS}, main colour first. Helps us suggest what to wear it with.
+      </Text>
+      <View style={styles.wrapRow}>
+        {COLOR_NAMES.map((name) => {
+          const at = form.colorNames.indexOf(name);
+          return (
+            <Chip
+              key={name}
+              label={at === 0 ? `${COLOR_LABELS[name]} · main` : COLOR_LABELS[name]}
+              swatch={color.swatch[name]}
+              active={at >= 0}
+              onPress={() => toggleColor(name)}
+            />
+          );
+        })}
       </View>
 
       {rentable ? (
