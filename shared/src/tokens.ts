@@ -31,7 +31,7 @@
  *
  * Measured against the white page.
  */
-export const palette = {
+const brandPalette = {
   // --- Brand --------------------------------------------------------------
   /**
    * The highlight. BACKGROUND ONLY, always under black text: 12.6:1 that
@@ -87,6 +87,31 @@ export const palette = {
   /** The soft lift under a white card on a white page. */
   shadow08: 'rgba(0, 0, 0, 0.08)',
 } as const;
+
+/**
+ * EXPERIMENT, December 2026: Ella asked to see the app in black and white.
+ *
+ * true  every brand colour becomes black, white or a grey: red turns
+ *       black (white text still reads on it), lime and the pale tints
+ *       turn light greys (black text still reads on them), and the
+ *       logo rings are drawn in black.
+ * false the colours above, untouched.
+ *
+ * One switch, so going back is a one-word change.
+ */
+export const MONOCHROME = true;
+
+export const palette = MONOCHROME
+  ? {
+      ...brandPalette,
+      lime: '#E2E2E2',
+      red: '#000000',
+      limeSoft: '#F0F0F0',
+      redSoft: '#F0F0F0',
+      green700: '#000000',
+      amber700: '#000000',
+    }
+  : brandPalette;
 
 /**
  * What each garment colour LOOKS like, for the dot on a colour chip.
@@ -206,6 +231,8 @@ export const color = {
     right: palette.red,
     /** LOANE, under the mark. */
     wordmark: palette.ink900,
+    /** Paints the ring artwork one colour; undefined keeps its own two. */
+    ringsTint: MONOCHROME ? palette.black : undefined,
   },
 
   /**
@@ -275,6 +302,11 @@ export const color = {
     textOnPhoto: palette.shadow35,
     /** The lift under a white card. Barely there, on purpose. */
     card: palette.shadow08,
+    /**
+     * Under the logo on the welcome screen. Plain black; the softness
+     * comes from the low opacity and wide radius set where it is used.
+     */
+    logo: palette.ink900,
   },
   /** The dot on a garment colour chip. See `garment` above. */
   swatch: garment,

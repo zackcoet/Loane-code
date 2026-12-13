@@ -71,3 +71,11 @@ __pycache__/
 # Expo writes one of these if you run `npx expo start` from the repo
 # root by mistake. The real tsconfigs live in each workspace.
 /tsconfig.json
+
+# Ella's own seed photos: real people and store product shots.
+# Local test data only. Never commit them.
+backend/functions/scripts/seed-images/local/
+
+# Saved test-server data (npm run emulators:saved): fake accounts and
+# inlined photos. Local only.
+backend/emulator-data/

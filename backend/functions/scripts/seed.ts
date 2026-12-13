@@ -25,7 +25,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
 import { getFirestore, FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
-import { demoGarment, garmentPhoto, peoplePhoto } from './seedPhotos';
+import { demoGarment, garmentPhoto, hasLocalPhotos, peoplePhoto } from './seedPhotos';
 import { LEGAL_V1_EFFECTIVE_DATE, PRIVACY_V1, TERMS_V1 } from '../src/legal/v1';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -228,6 +228,8 @@ interface SeedItem {
    * renders the wrong garment convincingly.
    */
   flatFile?: string;
+  /** Real pixel size of flatFile, when it is not the demo 760x1013. */
+  flatSize?: { width: number; height: number };
 }
 
 /**
@@ -252,11 +254,151 @@ const TRYABLE_SAVES_PER_USER = 8;
  */
 
 /**
+ * Ella's eight photos, used INSTEAD of the AI demo garments whenever
+ * they are on this machine (see hasLocalPhotos). Each one is a piece in
+ * somebody's closet AND the photo of the look that tags it, so a label
+ * always describes what is in the frame.
+ *
+ * Named and categorised from the photos. Brands left blank on purpose:
+ * a guessed label on a real garment is worse than none.
+ */
+const LOCAL_GARMENTS: SeedItem[] = [
+  {
+    name: 'White Ribbed T-Shirt Mini Dress',
+    brand: null,
+    category: 'dresses',
+    size: 'S',
+    shoeSize: null,
+    occasions: ['going_out', 'vacation', 'date_function'],
+    condition: 'like_new',
+    rent: 14,
+    sale: 35,
+    value: 60,
+    description: 'Soft ribbed tee dress, mid-thigh. Ballet flats for day, heels for night.',
+    flatFile: 'local/ella-white-tee-dress.jpg',
+    flatSize: { width: 560, height: 978 },
+  },
+  {
+    name: 'Striped Knit Maxi Dress',
+    brand: null,
+    category: 'dresses',
+    size: 'S',
+    shoeSize: null,
+    occasions: ['vacation', 'date_function'],
+    condition: 'like_new',
+    rent: 22,
+    sale: null,
+    value: 140,
+    description: 'Olive, chocolate and cream stripes in a fine knit. Made for a summer dinner.',
+    flatFile: 'local/ella-striped-maxi.jpg',
+    flatSize: { width: 560, height: 791 },
+  },
+  {
+    name: 'Red Halter Plunge Dress',
+    brand: null,
+    category: 'dresses',
+    size: 'S',
+    shoeSize: null,
+    occasions: ['going_out', 'date_function', 'formal'],
+    condition: 'like_new',
+    rent: 18,
+    sale: 45,
+    value: 90,
+    description: 'Cherry-red halter with a deep V and ruched waist. Hair up, done.',
+    flatFile: 'local/ella-red-halter.jpg',
+    flatSize: { width: 560, height: 921 },
+  },
+  {
+    name: 'White Eyelet Puff-Sleeve Blouse',
+    brand: null,
+    category: 'tops',
+    size: 'M',
+    shoeSize: null,
+    occasions: ['vacation', 'rush', 'graduation'],
+    condition: 'good',
+    rent: 10,
+    sale: 25,
+    value: 55,
+    description: 'Cotton blouse with eyelet trim and puff sleeves. Perfect with straight jeans.',
+    flatFile: 'local/ella-eyelet-blouse.jpg',
+    flatSize: { width: 560, height: 766 },
+  },
+  {
+    name: 'Cream Lace Bell-Sleeve Mini',
+    brand: null,
+    category: 'dresses',
+    size: 'S',
+    shoeSize: null,
+    occasions: ['gameday', 'rush', 'going_out'],
+    condition: 'like_new',
+    rent: 16,
+    sale: 40,
+    value: 85,
+    description: 'Crochet-lace mini with bell sleeves. Cowboy boots and a gold chain for gameday.',
+    flatFile: 'local/ella-lace-mini.jpg',
+    flatSize: { width: 560, height: 930 },
+  },
+  {
+    name: 'Plum Satin Scarf-Neck Gown',
+    brand: null,
+    category: 'dresses',
+    size: 'S',
+    shoeSize: null,
+    occasions: ['formal', 'wedding'],
+    condition: 'like_new',
+    rent: 38,
+    sale: null,
+    value: 280,
+    description: 'Bias-cut plum satin with a draped scarf neck. A formal in one piece.',
+    flatFile: 'local/ella-plum-gown.jpg',
+    flatSize: { width: 560, height: 902 },
+  },
+  {
+    name: 'Black Strapless Sculpted Mini',
+    brand: null,
+    category: 'dresses',
+    size: 'XS',
+    shoeSize: null,
+    occasions: ['going_out', 'formal', 'date_function'],
+    condition: 'new_with_tags',
+    rent: 24,
+    sale: null,
+    value: 190,
+    description: 'Structured strapless mini with a sweetheart dip and curved slit.',
+    flatFile: 'local/ella-black-strapless.jpg',
+    flatSize: { width: 560, height: 910 },
+  },
+  {
+    name: 'Oatmeal Wool Jacket & Shorts Set',
+    brand: null,
+    category: 'sets',
+    size: 'M',
+    shoeSize: null,
+    occasions: ['gameday', 'date_function', 'going_out'],
+    condition: 'like_new',
+    rent: 26,
+    sale: null,
+    value: 210,
+    description: 'Cropped wool-blend jacket and matching shorts with chocolate trim.',
+    flatFile: 'local/ella-tweed-set.jpg',
+    flatSize: { width: 560, height: 837 },
+  },
+];
+
+/**
  * Each seeded piece's colours, main first, read off its name and photo.
  * So "Wear it with" has colours to match on in the emulator; a real
  * listing gets these from the picker on Add to Closet.
  */
 const SEED_COLORS: Record<string, ColorName[]> = {
+  'White Ribbed T-Shirt Mini Dress': ['white'],
+  'Striped Knit Maxi Dress': ['print', 'green'],
+  'Red Halter Plunge Dress': ['red'],
+  'White Eyelet Puff-Sleeve Blouse': ['white'],
+  'Cream Lace Bell-Sleeve Mini': ['cream'],
+  'Plum Satin Scarf-Neck Gown': ['purple'],
+  'Black Strapless Sculpted Mini': ['black'],
+  'Oatmeal Wool Jacket & Shorts Set': ['tan', 'brown'],
   'Black Satin Cowl-Neck Camisole': ['black'],
   'Burgundy Ribbed Knit Tank': ['garnet'],
   'Light Blue Striped Oversized Shirt': ['blue', 'white'],
@@ -909,6 +1051,10 @@ const CATALOGUE: SeedItem[] = [
   },
 ];
 
+/** Ella's photos when present, otherwise the committed demo garments. */
+const USING_LOCAL = hasLocalPhotos();
+const SHOWCASE: SeedItem[] = USING_LOCAL ? LOCAL_GARMENTS : DEMO_GARMENTS;
+
 const CAPTIONS = [
   'gameday fit secured',
   'rush week day 3',
@@ -951,9 +1097,9 @@ function image(path: string) {
  * feature look broken while demonstrating exactly the failure the gate
  * exists to prevent.
  */
-function flatImage(path: string, file: string) {
+function flatImage(path: string, file: string, size = { width: 760, height: 1013 }) {
   const uri = demoGarment(file);
-  return { path, url: uri, width: 760, height: 1013, bytes: uri.length };
+  return { path, url: uri, ...size, bytes: uri.length };
 }
 
 function outfitImage(path: string) {
@@ -1305,7 +1451,7 @@ async function main(): Promise<void> {
     them.
   */
   let demoCursor = 0;
-  const demoPerCloset = Math.ceil(DEMO_GARMENTS.length / users.length);
+  const demoPerCloset = Math.ceil(SHOWCASE.length / users.length);
   for (const owner of users) {
     const catalogueCount = owner.isFoundingCloset ? 5 : 2;
     /*
@@ -1318,7 +1464,7 @@ async function main(): Promise<void> {
     const items = [
       ...Array.from({ length: catalogueCount }, () => CATALOGUE[cursor++ % CATALOGUE.length]!),
       ...Array.from({ length: demoPerCloset }, () =>
-        demoCursor < DEMO_GARMENTS.length ? DEMO_GARMENTS[demoCursor++]! : null,
+        demoCursor < SHOWCASE.length ? SHOWCASE[demoCursor++]! : null,
       ).filter((x): x is SeedItem => x !== null),
     ];
     const count = items.length;
@@ -1335,7 +1481,7 @@ async function main(): Promise<void> {
       */
       const photos = [
         item.flatFile
-          ? flatImage(`users/${owner.uid}/listings/${ref.id}/1.jpg`, item.flatFile)
+          ? flatImage(`users/${owner.uid}/listings/${ref.id}/1.jpg`, item.flatFile, item.flatSize)
           : image(`users/${owner.uid}/listings/${ref.id}/1.jpg`),
       ];
       const rentable = item.rent != null;
@@ -1359,7 +1505,11 @@ async function main(): Promise<void> {
         */
         sameDay: { enabled: random() > 0.66, premiumBps: null },
         flatPhoto: item.flatFile
-          ? flatImage(`users/${owner.uid}/listings/${ref.id}/flat.jpg`, item.flatFile)
+          ? flatImage(
+              `users/${owner.uid}/listings/${ref.id}/flat.jpg`,
+              item.flatFile,
+              item.flatSize,
+            )
           : null,
         brand: item.brand,
         category: item.category,
@@ -1432,8 +1582,17 @@ async function main(): Promise<void> {
   };
 
   for (const author of users) {
-    const count = author.isFoundingCloset ? 3 : 1;
     const theirListings = listings.filter((l) => l.ownerUid === author.uid);
+    /*
+      With Ella's photos: exactly one look per showcase piece, by its
+      owner, always tagged — so every look in the feed is one of her
+      photos and nothing falls back to a stock shot.
+    */
+    const count = USING_LOCAL
+      ? theirListings.filter((l) => l.flatPhoto).length
+      : author.isFoundingCloset
+        ? 3
+        : 1;
 
     for (let i = 0; i < count; i += 1) {
       const ref = db.collection(COLLECTIONS.posts).doc();
@@ -1472,7 +1631,7 @@ async function main(): Promise<void> {
       */
       const tagged: Listing[] = [];
       const taggable = theirs.filter((l) => l.flatPhoto);
-      if (taggable.length > 0 && random() > 0.2) {
+      if (taggable.length > 0 && (USING_LOCAL || random() > 0.2)) {
         tagged.push(taggable[i % taggable.length]!);
       }
 
