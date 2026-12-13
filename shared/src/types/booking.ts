@@ -120,12 +120,19 @@ export interface Booking extends BaseDoc, CampusScoped {
   handoff: {
     /** Where and when they agreed to meet. Plain text at MVP. */
     notes: string | null;
-    /** Required: the lender photographs the garment at drop-off. */
+    /**
+     * Required, exactly two, in order: the garment, then where the
+     * lender left it. See shared/src/handoff.ts.
+     */
     dropoffPhotos: ImageRef[];
     dropoffAt: Timestampish | null;
     /** Renter taps "I got it". */
     renterConfirmedReceiptAt: Timestampish | null;
-    /** Photos at return, used to compare against drop-off. */
+    /**
+     * Photos at return, used to compare against drop-off. The renter's
+     * two come first (garment, where she left it); any the lender adds
+     * when it is back follow them.
+     */
     returnPhotos: ImageRef[];
     renterConfirmedReturnAt: Timestampish | null;
     lenderConfirmedReturnAt: Timestampish | null;

@@ -89,6 +89,22 @@ export function Mark({ size, raised = false }: { size: number; raised?: boolean 
   );
 }
 
+/**
+ * The script "loane" on its own, no rings. For places where the word
+ * carries the brand by itself, like the top of the side menu.
+ */
+export function Wordmark({ width }: { width: number }) {
+  return (
+    <Image
+      source={SCRIPT}
+      style={{ width, height: Math.round(width / SCRIPT_ASPECT), tintColor: color.logo.right }}
+      resizeMode="contain"
+      accessibilityRole="image"
+      accessibilityLabel="Loane"
+    />
+  );
+}
+
 export function Logo({ size = 96, lockup = 'auto', raised = false, gap = 4 }: Props) {
   const resolved: Lockup =
     lockup === 'auto' ? (size >= WORDMARK_INSIDE_MIN ? 'below' : 'mark') : lockup;

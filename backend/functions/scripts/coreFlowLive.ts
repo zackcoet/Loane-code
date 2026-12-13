@@ -23,6 +23,7 @@
  *   npx tsx scripts/coreFlowLive.ts --project loane-code
  */
 
+import { addDays, campusToday } from '@loane/shared';
 import { initializeApp as adminInit, applicationDefault } from 'firebase-admin/app';
 import { getAuth as adminAuth } from 'firebase-admin/auth';
 import { getFirestore as adminDb, Timestamp } from 'firebase-admin/firestore';
@@ -127,7 +128,10 @@ interface Student {
 async function signUp(appName: string, username: string): Promise<Student> {
   const app = initializeApp(WEB, appName);
   const fns = getFunctions(app, 'us-central1');
-  const r = (await httpsCallable(fns, 'createAccount')({
+  const r = (await httpsCallable(
+    fns,
+    'createAccount',
+  )({
     firstName: username.slice(0, 10),
     email: `${username}@email.sc.edu`,
     password: 'loane1234',
@@ -246,11 +250,7 @@ async function main(): Promise<void> {
     }
   });
 
-  const listingBody = (
-    id: string,
-    photo: Awaited<ReturnType<typeof upload>>,
-    status: string,
-  ) => ({
+  const listingBody = (id: string, photo: Awaited<ReturnType<typeof upload>>, status: string) => ({
     id,
     campusId: lender.campusId,
     ownerUid: lender.uid,
@@ -310,7 +310,9 @@ async function main(): Promise<void> {
     postId = r.data.postId;
     posts.push(postId);
     const saved = await admin.collection('posts').doc(postId).get();
-    if (!((saved.data() as { taggedListingIds: string[] }).taggedListingIds ?? []).includes(listingId)) {
+    if (
+      !((saved.data() as { taggedListingIds: string[] }).taggedListingIds ?? []).includes(listingId)
+    ) {
       throw new Error('the tag did not reach the post');
     }
   });
@@ -344,8 +346,11 @@ async function main(): Promise<void> {
 
   await step('the lender is told', async () => {
     const n = await admin
-      .collection('users').doc(lender.uid).collection('notifications')
-      .where('type', '==', 'rental_requested').get();
+      .collection('users')
+      .doc(lender.uid)
+      .collection('notifications')
+      .where('type', '==', 'rental_requested')
+      .get();
     if (n.empty) throw new Error('no notification reached the lender');
   });
 
@@ -357,7 +362,8 @@ async function main(): Promise<void> {
         orderBy('createdAt', 'desc'),
       ),
     );
-    if (!mine.docs.some((d) => d.id === bookingId)) throw new Error('missing from the lending query');
+    if (!mine.docs.some((d) => d.id === bookingId))
+      throw new Error('missing from the lending query');
   });
 
   await step('the lender accepts', async () => {
@@ -369,8 +375,11 @@ async function main(): Promise<void> {
 
   await step('the renter is told it was accepted', async () => {
     const n = await admin
-      .collection('users').doc(renter.uid).collection('notifications')
-      .where('type', 'in', ['rental_accepted', 'booking_confirmed']).get();
+      .collection('users')
+      .doc(renter.uid)
+      .collection('notifications')
+      .where('type', 'in', ['rental_accepted', 'booking_confirmed'])
+      .get();
     if (n.empty) throw new Error('no notification reached the renter');
   });
 
@@ -398,15 +407,40 @@ async function main(): Promise<void> {
       });
     }
     const msgs = await admin
-      .collection('conversations').doc(conversationId).collection('messages').get();
+      .collection('conversations')
+      .doc(conversationId)
+      .collection('messages')
+      .get();
     if (msgs.size < 2) throw new Error(`only ${msgs.size} messages landed`);
   });
 
   await step('dropoff, receipt, return', async () => {
     const photo = await upload(lender, `users/${lender.uid}/bookings/${bookingId}/drop.jpg`);
-    await lender.call('recordDropoff')({ bookingId, photos: [photo], notes: 'handed over' });
+    const spot = await upload(lender, `users/${lender.uid}/bookings/${bookingId}/drop-spot.jpg`);
+    // Two photos: the garment, then where it was left.
+    await lender.call('recordDropoff')({ bookingId, photos: [photo, spot], notes: 'handed over' });
     await renter.call('confirmReceipt')({ bookingId });
-    await renter.call('confirmReturn')({ bookingId });
+    // A renter cannot return before the rental's last day. The test
+    // booking is days in the future, so first prove the lock holds...
+    const back = await upload(renter, `users/${renter.uid}/bookings/${bookingId}/back.jpg`);
+    const backSpot = await upload(
+      renter,
+      `users/${renter.uid}/bookings/${bookingId}/back-spot.jpg`,
+    );
+    const early = await renter
+      .call('confirmReturn')({ bookingId, photos: [back, backSpot] })
+      .then(
+        () => 'accepted',
+        () => 'refused',
+      );
+    if (early !== 'refused') throw new Error('an early return was accepted');
+    // ...then move the throwaway booking's end so today is its last day.
+    // On the CAMPUS calendar, which is what the server checks.
+    await admin
+      .collection('bookings')
+      .doc(bookingId)
+      .update({ endDate: addDays(campusToday(), 1) });
+    await renter.call('confirmReturn')({ bookingId, photos: [back, backSpot] });
     const b = await admin.collection('bookings').doc(bookingId).get();
     const status = (b.data() as { status: string }).status;
     if (status !== 'returned') throw new Error(`expected returned, got ${status}`);
@@ -419,9 +453,16 @@ async function main(): Promise<void> {
     if (d.status !== 'completed') throw new Error(`expected completed, got ${d.status}`);
     if (!d.handoff.lenderConfirmedReturnAt) throw new Error('lenderConfirmedReturnAt was not set');
     const asked = await Promise.all(
-      [lender.uid, renter.uid].map(async (uid) =>
-        (await admin.collection('users').doc(uid).collection('notifications')
-          .where('type', '==', 'review_requested').get()).size,
+      [lender.uid, renter.uid].map(
+        async (uid) =>
+          (
+            await admin
+              .collection('users')
+              .doc(uid)
+              .collection('notifications')
+              .where('type', '==', 'review_requested')
+              .get()
+          ).size,
       ),
     );
     if (!asked[0] || !asked[1]) throw new Error(`review prompts: ${asked.join(' / ')}`);
@@ -463,9 +504,12 @@ async function main(): Promise<void> {
 
   await step('the sweep runs clean and expires an old request', async () => {
     const id = await freshRequest(40);
-    await admin.collection('bookings').doc(id).update({
-      expiresAt: Timestamp.fromDate(new Date(Date.now() - 60_000)),
-    });
+    await admin
+      .collection('bookings')
+      .doc(id)
+      .update({
+        expiresAt: Timestamp.fromDate(new Date(Date.now() - 60_000)),
+      });
 
     const record = await adminAuth().createUser({
       email: ADMIN_EMAIL,
@@ -479,7 +523,10 @@ async function main(): Promise<void> {
     await signInWithEmailAndPassword(getAuth(adminApp), ADMIN_EMAIL, ADMIN_PASSWORD);
     // Deliberately NOT swallowed. The sweep throwing is how the missing
     // notifications index hid for weeks.
-    const r = (await httpsCallable(getFunctions(adminApp, 'us-central1'), 'runBookingSweep')({})) as {
+    const r = (await httpsCallable(
+      getFunctions(adminApp, 'us-central1'),
+      'runBookingSweep',
+    )({})) as {
       data: Record<string, number>;
     };
 
@@ -490,36 +537,82 @@ async function main(): Promise<void> {
 
   // --- clean up ---------------------------------------------------------
   console.warn('\nCleaning up');
-  for (const id of bookings) await admin.collection('bookings').doc(id).delete().catch(() => {});
-  for (const id of listings) await admin.collection('listings').doc(id).delete().catch(() => {});
-  for (const id of posts) await admin.collection('posts').doc(id).delete().catch(() => {});
+  for (const id of bookings)
+    await admin
+      .collection('bookings')
+      .doc(id)
+      .delete()
+      .catch(() => {});
+  for (const id of listings)
+    await admin
+      .collection('listings')
+      .doc(id)
+      .delete()
+      .catch(() => {});
+  for (const id of posts)
+    await admin
+      .collection('posts')
+      .doc(id)
+      .delete()
+      .catch(() => {});
   if (conversationId) {
     const msgs = await admin
-      .collection('conversations').doc(conversationId).collection('messages').get();
+      .collection('conversations')
+      .doc(conversationId)
+      .collection('messages')
+      .get();
     for (const m of msgs.docs) await m.ref.delete();
-    await admin.collection('conversations').doc(conversationId).delete().catch(() => {});
+    await admin
+      .collection('conversations')
+      .doc(conversationId)
+      .delete()
+      .catch(() => {});
   }
   for (const uid of [lender?.uid, renter?.uid].filter(Boolean) as string[]) {
     for (const sub of ['notifications', 'private', 'blocked']) {
       const s = await admin.collection('users').doc(uid).collection(sub).get();
       for (const d of s.docs) await d.ref.delete();
     }
-    const [files] = await adminStorage().bucket().getFiles({ prefix: `users/${uid}/` });
+    const [files] = await adminStorage()
+      .bucket()
+      .getFiles({ prefix: `users/${uid}/` });
     for (const f of files) await f.delete().catch(() => {});
     for (const [c, field] of [
-      ['reviews', 'authorUid'], ['reviews', 'subjectUid'], ['events', 'uid'],
-      ['likes', 'uid'], ['postSaves', 'uid'], ['saves', 'uid'], ['follows', 'followerUid'],
+      ['reviews', 'authorUid'],
+      ['reviews', 'subjectUid'],
+      ['events', 'uid'],
+      ['likes', 'uid'],
+      ['postSaves', 'uid'],
+      ['saves', 'uid'],
+      ['follows', 'followerUid'],
     ] as [string, string][]) {
-      const q = await admin.collection(c).where(field, '==', uid).get().catch(() => null);
+      const q = await admin
+        .collection(c)
+        .where(field, '==', uid)
+        .get()
+        .catch(() => null);
       if (q) for (const d of q.docs) await d.ref.delete();
     }
-    await admin.collection('users').doc(uid).delete().catch(() => {});
-    await adminAuth().deleteUser(uid).catch(() => {});
+    await admin
+      .collection('users')
+      .doc(uid)
+      .delete()
+      .catch(() => {});
+    await adminAuth()
+      .deleteUser(uid)
+      .catch(() => {});
   }
   for (const u of [LENDER, RENTER]) {
-    await admin.collection('usernames').doc(u).delete().catch(() => {});
+    await admin
+      .collection('usernames')
+      .doc(u)
+      .delete()
+      .catch(() => {});
   }
-  if (adminUid) await adminAuth().deleteUser(adminUid).catch(() => {});
+  if (adminUid)
+    await adminAuth()
+      .deleteUser(adminUid)
+      .catch(() => {});
 
   console.warn(`\n${passed} passed, ${failures.length} failed`);
   if (failures.length > 0) {

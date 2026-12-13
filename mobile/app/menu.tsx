@@ -19,12 +19,14 @@ import { signOut } from 'firebase/auth';
 import { color, controls, iconSize, spacing } from '@loane/shared';
 import { Icon, type IconName } from '../src/components/Icon';
 import { IconButton } from '../src/components/IconButton';
-import { Logo } from '../src/components/Logo';
+import { Wordmark } from '../src/components/Logo';
 import { Text } from '../src/components/Text';
 import { auth } from '../src/firebase/config';
 import { useMyBookings } from '../src/hooks/useBookings';
 
 const WIDTH = Math.min(320, Dimensions.get('window').width * 0.84);
+/** The script "loane" at the top of the menu. */
+const WORDMARK_WIDTH = 108;
 
 interface Item {
   label: string;
@@ -44,14 +46,14 @@ const ITEMS: Item[] = [
   // Posting is reachable from the Feed and the Profile too; it is here
   // because the menu is where people look when they cannot find a thing.
   { label: 'Post or list something', icon: 'add-circle-outline', href: '/post-sheet' },
-  { label: 'My Listings', icon: 'pricetags-outline', href: '/my-listings' },
-  { label: 'Rental Requests', icon: 'mail-unread-outline', href: '/rental-requests' },
-  { label: 'My Rentals', icon: 'calendar-outline', href: '/my-rentals' },
+  { label: 'My Closet', icon: 'pricetags-outline', href: '/my-listings' },
+  { label: 'Requests', icon: 'mail-unread-outline', href: '/rental-requests' },
+  { label: 'Bookings', icon: 'calendar-outline', href: '/my-rentals' },
   // Messages is not here. It has its own tab in the bottom bar, and a
   // second door to the same room is just something else to scan past.
   { label: 'Activity', icon: 'notifications-outline', href: '/(tabs)/activity' },
-  { label: 'Find Friends', icon: 'person-add-outline', href: '/contacts' },
-  { label: 'Find People', icon: 'search-outline', href: '/find-friends' },
+  // One door: search, contacts and suggestions all live on Find Friends.
+  { label: 'Find Friends', icon: 'person-add-outline', href: '/find-friends' },
   { label: 'Invite Friends', icon: 'share-outline', href: '/invite-friends' },
   /*
     Payouts is hidden until Stripe exists. The screen is a placeholder
@@ -61,8 +63,9 @@ const ITEMS: Item[] = [
 
     Put it back when Stripe Connect lands; the screen is still there.
   */
-  { label: 'Safety', icon: 'shield-checkmark-outline', href: '/safety' },
-  { label: 'Help & Support', icon: 'help-circle-outline', href: '/help' },
+  // Help, Safety and the FAQ are one screen; two rows sent people to
+  // guess which one held their answer.
+  { label: 'Help & Safety', icon: 'help-circle-outline', href: '/help' },
   { label: 'Settings', icon: 'settings-outline', href: '/settings' },
 ];
 
@@ -109,8 +112,13 @@ export default function Menu() {
 
       <Animated.View style={[styles.panel, { transform: [{ translateX: slide }] }]}>
         <View style={styles.header}>
-          <Logo size={28} lockup="below" />
-          <IconButton name="close" onPress={() => close()} accessibilityLabel="Close menu" />
+          {/* The word alone, centred. A spacer the width of the close
+              button on the left keeps it truly centred in the panel. */}
+          <View style={styles.headerSide} />
+          <Wordmark width={WORDMARK_WIDTH} />
+          <View style={styles.headerSide}>
+            <IconButton name="close" onPress={() => close()} accessibilityLabel="Close menu" />
+          </View>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -191,6 +199,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
   },
+  headerSide: { width: controls.minTapTarget, alignItems: 'flex-end' },
   quick: {
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,

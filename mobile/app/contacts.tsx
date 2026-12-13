@@ -69,7 +69,7 @@ export default function ContactsScreen() {
 
   return (
     <Screen flush>
-      <Header title="Find Friends" onBack={() => router.back()} />
+      <Header title="Your Contacts" onBack={() => router.back()} />
 
       {state === 'idle' || state === 'asking' ? (
         <View style={styles.intro}>

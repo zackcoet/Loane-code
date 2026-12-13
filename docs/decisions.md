@@ -1266,3 +1266,41 @@ first), **garment colours** on listings (`COLOR_NAMES`, up to 3, main
 first), and **"Similar pieces"**. New events `similar_piece_tap` and
 `wear_it_with_tap`; the rules list was updated to match.
 
+
+## 2026-12-13 — Ella's round: one Find Friends, one Help & Safety, forgiving search (EXPERIMENT, local only)
+
+- **Find Friends is one screen.** Search, a door to contacts matching,
+  suggestions and closets you know. "Find People" is gone as a separate
+  menu row. Named after what Instagram, TikTok and Snapchat call it.
+- **People search forgives typos** and matches first name, last name or
+  username (`shared/src/peopleSearch.ts`). It runs on the phone over the
+  campus's students (capped at 2,000, cached ten minutes), so nothing new
+  is stored and there is no search vendor. Past a few thousand students
+  this needs a real search service.
+- **Help, Safety and an FAQ are one screen** with three tabs. Removed
+  "Meet in public places" and "In an emergency?"; added "Inspect before
+  you rent" (support will make it right) and "Community safety".
+- Menu wording: My Listings → **My Closet**, My Rentals → **Bookings**,
+  Rental Requests → **Requests**.
+- Legal documents render as a designed screen (tables as cards, real
+  bold). The text itself is untouched.
+- **Held for Zack:** the drop-off-at-an-address flow (Help still
+  describes in-person handoff, because that is what the app does),
+  "News from Loane" on by default (marketing is opt-in), and any change to
+  the Privacy Policy's wording.
+
+## 2026-12-13 — Two photos each way; returns unlock on the last day (EXPERIMENT, local only)
+
+- **Drop-off:** the lender must send exactly two photos, in order: the
+  garment showing its condition, then where she left it.
+- **Return:** the renter must send the same two, and only from the
+  rental's last day (`endDate - 1`, on the campus calendar,
+  America/New_York). The server enforces both; the app just makes it
+  easy (`HandoffPhotosSheet`). The lender can still mark it back
+  herself at any time, and her photos are appended after the renter's,
+  never over them.
+- Rules live in `shared/src/handoff.ts`. `coreFlowLive.ts` now uploads
+  two photos each way and proves an early return is refused.
+- Address sharing is NOT part of this. Where to drop off is still agreed
+  in messages.
+- Needs Zack's OK and a functions deploy before it reaches real students.

@@ -1,18 +1,19 @@
 /**
- * Find People — where she goes to follow closets.
+ * Find Friends — the one place to find people to follow.
  *
- * Search by name or @username across her campus. Before she types:
- * suggested closets on her campus (ranked by mutual follows, server
- * side), then the closets she is already connected to. Every row has
- * its own Follow button so she can follow three people without ever
- * leaving the screen — that is what the setup checklist asks of her.
+ * Search by name, first or last name, or @username, with typos forgiven
+ * (shared/src/peopleSearch.ts). Before she types: a door to match her
+ * contacts, suggested closets on her campus (ranked by mutual follows,
+ * server side), then the closets she is already connected to. Every row
+ * has its own Follow button so she can follow three people without
+ * leaving the screen, which is what the setup checklist asks of her.
  *
- * NO CONTACTS IMPORT. It is the obvious next feature and it does not
- * work for us yet: Loane accounts are keyed to a school email address,
- * and an iPhone address book is full of phone numbers. Matching one to
- * the other means storing something derived from her friends' numbers,
- * which is other people's personal data collected without their say.
- * See docs/roadmap.md for what it would actually take.
+ * Contacts matching itself lives on /contacts, because that screen has
+ * to explain what leaves her phone BEFORE iOS asks for permission.
+ *
+ * "Find Friends" because it is what Instagram, TikTok and Snapchat call
+ * this, and friends is warmer than people. It used to be two menu rows,
+ * Find Friends and Find People, and nobody could tell them apart.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -26,7 +27,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { fonts, color, controls, radius, spacing, type, type UserSummary } from '@loane/shared';
+import {
+  fonts,
+  color,
+  controls,
+  radius,
+  searchPeople,
+  spacing,
+  type,
+  type UserSummary,
+} from '@loane/shared';
 import { Avatar } from '../src/components/Avatar';
 import { Button } from '../src/components/Button';
 import { EmptyState } from '../src/components/EmptyState';
@@ -81,12 +91,9 @@ export default function FindFriends() {
     const visible = (p: UserSummary) => !hidden.has(p.uid) && p.uid !== profile?.uid;
 
     if (typing) {
-      const q = term.trim().toLowerCase().replace(/^@/, '');
       // Her own people first — a name she half-remembers is usually
       // somebody she already knows — then everyone else on campus.
-      const mine = known.filter(
-        (p) => p.username.toLowerCase().includes(q) || p.displayName.toLowerCase().includes(q),
-      );
+      const mine = searchPeople(term, known);
       const seen = new Set(mine.map((p) => p.uid));
       const data = [...mine, ...results.filter((r) => !seen.has(r.uid))].filter(visible);
       return data.length > 0 ? [{ data }] : [];
@@ -113,7 +120,7 @@ export default function FindFriends() {
 
   return (
     <Screen flush>
-      <Header title="Find People" onBack={() => router.back()} />
+      <Header title="Find Friends" onBack={() => router.back()} />
 
       <View style={styles.searchRow}>
         <Icon name="search" size={18} tint={color.icon.muted} />
@@ -138,6 +145,28 @@ export default function FindFriends() {
         ) : null}
       </View>
 
+      {typing ? null : (
+        <Pressable
+          onPress={() => router.push('/contacts')}
+          accessibilityRole="button"
+          accessibilityLabel="Find friends from your contacts"
+          style={({ pressed }) => [styles.contactsRow, pressed && styles.pressed]}
+        >
+          <View style={styles.contactsIcon}>
+            <Icon name="people-outline" size={20} tint={color.icon.default} />
+          </View>
+          <View style={styles.personText}>
+            <Text variant="bodySmall" style={styles.strong}>
+              Find friends from your contacts
+            </Text>
+            <Text variant="caption" tone="muted" uppercase={false}>
+              See who's already on Loane. We never save your contacts.
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size={18} tint={color.icon.muted} />
+        </Pressable>
+      )}
+
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={color.icon.default} />
@@ -149,7 +178,7 @@ export default function FindFriends() {
             typing
               ? searching
                 ? 'Still looking…'
-                : 'Try her exact @username. Search matches the start of a handle.'
+                : 'Check the spelling, or try her first or last name.'
               : 'Search for someone, or invite your friends and they will show up here.'
           }
           actionLabel={typing ? undefined : 'Invite friends'}
@@ -286,6 +315,24 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: type.bodySmall.size,
     color: color.text.primary,
+  },
+  contactsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: controls.minTapTarget,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.border.default,
+  },
+  contactsIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.surface.muted,
   },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: spacing.md, paddingBottom: spacing.xxl },

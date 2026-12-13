@@ -6,8 +6,16 @@
  */
 
 import { useEffect, useState } from 'react';
-import { collection, documentId, getDocs, onSnapshot, query, where } from 'firebase/firestore';
-import { COLLECTIONS, type Follow, type User, type UserSummary } from '@loane/shared';
+import {
+  collection,
+  documentId,
+  getDocs,
+  limit,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
+import { COLLECTIONS, searchPeople, type Follow, type User, type UserSummary } from '@loane/shared';
 import { db } from '../firebase/config';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -122,13 +130,50 @@ async function readUsers(uids: string[]): Promise<UserSummary[]> {
 }
 
 /**
- * Students on her campus whose username or name starts with what she
- * typed.
+ * Students on her campus, loaded once and kept for ten minutes.
  *
- * Firestore has no substring search, so this is a prefix range on a
- * lowercase username — which is what people type when they are looking
- * for a specific person anyway. Anything cleverer needs a search index,
- * and that is not worth a service for MVP.
+ * Search runs over this list on the phone so it can forgive typos and
+ * match a first or last name, which a Firestore prefix query cannot.
+ * One equality filter, so no composite index is needed. Capped: past a
+ * few thousand students this wants a real search service instead.
+ */
+const DIRECTORY_CAP = 2000;
+const DIRECTORY_TTL_MS = 10 * 60 * 1000;
+let directoryCache: { campusId: string; at: number; people: UserSummary[] } | null = null;
+
+async function loadCampusDirectory(campusId: string): Promise<UserSummary[]> {
+  if (
+    directoryCache &&
+    directoryCache.campusId === campusId &&
+    Date.now() - directoryCache.at < DIRECTORY_TTL_MS
+  ) {
+    return directoryCache.people;
+  }
+  const snap = await getDocs(
+    query(
+      collection(db, COLLECTIONS.users),
+      where('campusId', '==', campusId),
+      limit(DIRECTORY_CAP),
+    ),
+  );
+  const people = snap.docs
+    .map((d) => d.data() as User)
+    .filter((user) => user.status === 'active')
+    .map((user) => ({
+      uid: user.uid,
+      username: user.username,
+      displayName: user.displayName,
+      photoUrl: user.photoUrl,
+      campusId: user.campusId,
+      isVerified: user.isVerified,
+    }));
+  directoryCache = { campusId, at: Date.now(), people };
+  return people;
+}
+
+/**
+ * Students matching what she typed: name, first or last name, or
+ * username, with small typos forgiven. See shared/src/peopleSearch.ts.
  */
 export function useStudentSearch(term: string) {
   const { profile } = useAuth();
@@ -136,8 +181,8 @@ export function useStudentSearch(term: string) {
   const [searching, setSearching] = useState(false);
 
   useEffect(() => {
-    const q = term.trim().toLowerCase().replace(/^@/, '');
-    if (!profile || q.length < 2) {
+    const q = term.trim();
+    if (!profile || q.replace(/^@/, '').length < 2) {
       setResults([]);
       setSearching(false);
       return;
@@ -145,32 +190,18 @@ export function useStudentSearch(term: string) {
 
     let live = true;
     setSearching(true);
-    // Wait for her to stop typing. Every keystroke is otherwise a query.
+    // A short pause so the list does not reshuffle under every keystroke.
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const snap = await getDocs(
-            query(
-              collection(db, COLLECTIONS.users),
-              where('campusId', '==', profile.campusId),
-              where('username', '>=', q),
-              where('username', '<=', `${q}\uf8ff`),
-            ),
-          );
+          const people = await loadCampusDirectory(profile.campusId);
           if (!live) return;
           setResults(
-            snap.docs
-              .map((d) => d.data() as User)
-              .filter((user) => user.status === 'active' && user.uid !== profile.uid)
-              .slice(0, 20)
-              .map((user) => ({
-                uid: user.uid,
-                username: user.username,
-                displayName: user.displayName,
-                photoUrl: user.photoUrl,
-                campusId: user.campusId,
-                isVerified: user.isVerified,
-              })),
+            searchPeople(
+              q,
+              people.filter((p) => p.uid !== profile.uid),
+              30,
+            ),
           );
         } catch {
           if (live) setResults([]);
@@ -178,7 +209,7 @@ export function useStudentSearch(term: string) {
           if (live) setSearching(false);
         }
       })();
-    }, 300);
+    }, 200);
 
     return () => {
       live = false;

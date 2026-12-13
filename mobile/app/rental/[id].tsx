@@ -26,11 +26,15 @@ import {
   RETURN_DISPUTE_WINDOW_HOURS,
   RETURN_PROBLEMS,
   RETURN_PROBLEM_LABELS,
+  campusToday,
+  canRecordReturn,
   color,
   controls,
   formatCents,
   formatRange,
+  formatShortDate,
   radius,
+  returnUnlocksOn,
   spacing,
   type Booking,
   type ImageRef,
@@ -58,6 +62,7 @@ import { logEvent } from '../../src/analytics/events';
 import { useOpenChat } from '../../src/hooks/useOpenChat';
 import { ReviewSheet } from '../../src/components/ReviewSheet';
 import { ReportSheet } from '../../src/components/ReportSheet';
+import { HandoffPhotosSheet } from '../../src/components/HandoffPhotosSheet';
 
 export default function RentalScreen() {
   const router = useRouter();
@@ -68,6 +73,7 @@ export default function RentalScreen() {
   const chat = useOpenChat();
   const [reviewing, setReviewing] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [photoSheet, setPhotoSheet] = useState<'dropoff' | 'return' | null>(null);
 
   if (loading) {
     return (
@@ -91,6 +97,33 @@ export default function RentalScreen() {
 
   const isLender = booking.lenderUid === profile?.uid;
   const them = isLender ? booking.renter : booking.lender;
+  // The renter's return photos open on the rental's last day, on the
+  // campus calendar. The server enforces the same rule.
+  const returnUnlocked = canRecordReturn(booking.endDate, campusToday());
+
+  const submitHandoffPhotos = async (photos: ImageRef[]) => {
+    try {
+      if (photoSheet === 'dropoff') {
+        await recordDropoff({ bookingId: booking.id, photos });
+        logEvent('rental_handoff', {
+          surface: 'other',
+          targetType: 'booking',
+          targetId: booking.id,
+        });
+      } else {
+        await confirmReturn({ bookingId: booking.id, photos });
+        logEvent('rental_returned', {
+          surface: 'other',
+          targetType: 'booking',
+          targetId: booking.id,
+        });
+      }
+      setPhotoSheet(null);
+    } catch (err) {
+      Alert.alert('Loane', callableErrorMessage(err, 'Could not save that. Try again.'));
+      throw err;
+    }
+  };
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -320,8 +353,13 @@ export default function RentalScreen() {
           <Card style={styles.block}>
             <Text variant="label">Condition photos</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photoRow}>
-              {[...booking.handoff.dropoffPhotos, ...booking.handoff.returnPhotos].map((p) => (
-                <Image key={p.path} source={{ uri: p.url }} style={styles.photo} />
+              {photoRecord(booking).map((p) => (
+                <View key={p.photo.path} style={styles.photoCell}>
+                  <Image source={{ uri: p.photo.url }} style={styles.photo} />
+                  <Text variant="caption" tone="muted" style={styles.photoLabel} numberOfLines={2}>
+                    {p.label}
+                  </Text>
+                </View>
               ))}
             </ScrollView>
           </Card>
@@ -376,21 +414,7 @@ export default function RentalScreen() {
             <Button
               label="I've dropped it off"
               loading={busy}
-              onPress={() =>
-                void run('record that', async () => {
-                  const photo = await askPhoto();
-                  if (!photo) {
-                    Alert.alert('Loane', 'A photo of the item is needed at drop-off.');
-                    return;
-                  }
-                  await recordDropoff({ bookingId: booking.id, photos: [photo] });
-                  logEvent('rental_handoff', {
-                    surface: 'other',
-                    targetType: 'booking',
-                    targetId: booking.id,
-                  });
-                })
-              }
+              onPress={() => setPhotoSheet('dropoff')}
             />
           ) : null}
 
@@ -412,16 +436,31 @@ export default function RentalScreen() {
             />
           ) : null}
 
-          {booking.status === 'with_renter' ? (
+          {booking.status === 'with_renter' && !isLender ? (
+            returnUnlocked ? (
+              <Button label="I've returned it" onPress={() => setPhotoSheet('return')} />
+            ) : (
+              <View>
+                <Button label="I've returned it" disabled onPress={() => undefined} />
+                <Text variant="caption" tone="muted" uppercase={false} style={styles.lockNote}>
+                  Return photos unlock on{' '}
+                  {booking.endDate ? formatShortDate(returnUnlocksOn(booking.endDate)) : ''}, the
+                  last day of your rental.
+                </Text>
+              </View>
+            )
+          ) : null}
+
+          {booking.status === 'with_renter' && isLender ? (
             <Button
               // Either side can still start the return — a lender who
               // gets it handed back in person should not have to wait
               // for the renter to tap something.
-              label={isLender ? "It's back" : "I've returned it"}
+              label="It's back"
               loading={busy}
               onPress={() =>
                 void run('confirm the return', async () => {
-                  const photo = isLender ? await askPhoto() : null;
+                  const photo = await askPhoto();
                   await confirmReturn({
                     bookingId: booking.id,
                     ...(photo ? { photos: [photo] } : {}),
@@ -476,11 +515,7 @@ export default function RentalScreen() {
             <Button label={`Review @${them.username}`} onPress={() => setReviewing(true)} />
           ) : null}
 
-          <Button
-            label="Report a problem"
-            variant="text"
-            onPress={() => setReporting(true)}
-          />
+          <Button label="Report a problem" variant="text" onPress={() => setReporting(true)} />
 
           {(booking.status === 'requested' || booking.status === 'confirmed') &&
           !(booking.status === 'requested' && isLender) ? (
@@ -504,6 +539,17 @@ export default function RentalScreen() {
         targetLabel={`this rental of ${booking.listing.name}`}
         onClose={() => setReporting(false)}
       />
+
+      {profile ? (
+        <HandoffPhotosSheet
+          visible={photoSheet !== null}
+          kind={photoSheet ?? 'dropoff'}
+          uid={profile.uid}
+          bookingId={booking.id}
+          onClose={() => setPhotoSheet(null)}
+          onSubmit={submitHandoffPhotos}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -553,6 +599,26 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   );
 }
 
+/**
+ * Every condition photo with what it shows, in the order they were
+ * taken. Slot order is fixed (shared/src/handoff.ts): the garment, then
+ * where it was left. Older rentals with one drop-off photo still label
+ * sensibly.
+ */
+function photoRecord(booking: Booking): { photo: ImageRef; label: string }[] {
+  const slot = ['garment', 'where it was left'];
+  return [
+    ...booking.handoff.dropoffPhotos.map((photo, i) => ({
+      photo,
+      label: `Drop-off · ${slot[i] ?? 'extra'}`,
+    })),
+    ...booking.handoff.returnPhotos.map((photo, i) => ({
+      photo,
+      label: i < slot.length ? `Return · ${slot[i]}` : 'Back with lender',
+    })),
+  ];
+}
+
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.md },
@@ -568,13 +634,15 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   strong: { fontWeight: '600' },
   photoRow: { marginTop: spacing.sm },
+  photoCell: { width: 104, marginRight: spacing.sm },
   photo: {
-    width: 88,
-    height: 110,
-    marginRight: spacing.sm,
+    width: 104,
+    height: 130,
     borderRadius: radius.sm,
     backgroundColor: color.surface.muted,
   },
+  photoLabel: { marginTop: spacing.xs },
+  lockNote: { marginTop: spacing.sm, textAlign: 'center' },
   problem: { borderColor: color.border.error },
   actions: { gap: spacing.sm, marginTop: spacing.sm, minHeight: controls.minTapTarget },
 });

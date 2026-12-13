@@ -1795,10 +1795,20 @@ async function main(): Promise<void> {
       renterMessage: plan.note ?? null,
       handoff: {
         notes: 'Meet outside Russell House.',
-        dropoffPhotos: handedOver ? [image(`users/${lender.uid}/bookings/${ref.id}/drop.jpg`)] : [],
+        dropoffPhotos: handedOver
+          ? [
+              image(`users/${lender.uid}/bookings/${ref.id}/drop.jpg`),
+              image(`users/${lender.uid}/bookings/${ref.id}/drop-spot.jpg`),
+            ]
+          : [],
         dropoffAt: handedOver ? (FieldValue.serverTimestamp() as never) : null,
         renterConfirmedReceiptAt: handedOver ? (FieldValue.serverTimestamp() as never) : null,
-        returnPhotos: backAgain ? [image(`users/${lender.uid}/bookings/${ref.id}/back.jpg`)] : [],
+        returnPhotos: backAgain
+          ? [
+              image(`users/${renter.uid}/bookings/${ref.id}/back.jpg`),
+              image(`users/${renter.uid}/bookings/${ref.id}/back-spot.jpg`),
+            ]
+          : [],
         renterConfirmedReturnAt: backAgain ? (FieldValue.serverTimestamp() as never) : null,
         lenderConfirmedReturnAt: backAgain ? (FieldValue.serverTimestamp() as never) : null,
       },
