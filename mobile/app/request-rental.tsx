@@ -201,8 +201,7 @@ export default function RequestRental() {
         </Text>
         <View style={styles.row}>
           {RENTAL_DURATIONS.map((option) => {
-            const price =
-              option === 7 ? listing.pricing.sevenDayCents : listing.pricing.threeDayCents;
+            const price = priceForDuration(listing.pricing, option);
             if (price == null) return null;
             return (
               <Chip
@@ -264,10 +263,7 @@ export default function RequestRental() {
 
             {fees ? (
               <View style={styles.breakdown}>
-                <Line
-                  label={`${WORDS.rent} · ${days} ${days === 1 ? 'day' : 'days'}`}
-                  value={formatCents(fees.baseCents)}
-                />
+                <Line label={`${WORDS.rent} · ${days} days`} value={formatCents(fees.baseCents)} />
                 {fees.sameDayPremiumCents > 0 ? (
                   <Line label="Same-day" value={formatCents(fees.sameDayPremiumCents)} />
                 ) : null}

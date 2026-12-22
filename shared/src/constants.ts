@@ -180,14 +180,14 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number];
 export const CONDITIONS = ['new_with_tags', 'like_new', 'good', 'well_loved'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
-/** The only two rental durations we support at MVP. */
 /**
- * How long a piece can go out for.
+ * How long a piece can go out for: 3 or 7 days.
  *
- * One day was added for the overnight case — a date function, one party —
- * which is most of what a campus actually rents for.
+ * The app and the server both read this list, so a length missing here
+ * can neither be picked nor requested. One day was offered for a while
+ * and removed on 2026-12-22; see docs/decisions.md.
  */
-export const RENTAL_DURATIONS = [1, 3, 7] as const;
+export const RENTAL_DURATIONS = [3, 7] as const;
 export type RentalDuration = (typeof RENTAL_DURATIONS)[number];
 
 // ---------------------------------------------------------------------------

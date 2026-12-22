@@ -393,14 +393,6 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
           <Text variant="label">{WORDS.rent} pricing</Text>
           <View style={styles.priceRow}>
             <Input
-              label="1 day"
-              value={form.oneDay}
-              onChangeText={(v) => set('oneDay', v)}
-              placeholder="$0"
-              keyboardType="decimal-pad"
-              style={styles.priceInput}
-            />
-            <Input
               label="3 days"
               value={form.threeDay}
               onChangeText={(v) => set('threeDay', v)}

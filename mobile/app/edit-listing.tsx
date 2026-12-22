@@ -63,7 +63,6 @@ export default function EditListing() {
       occasions: listing.occasions,
       colorNames: listing.colorNames.filter(isColorName),
       intent: listing.intent,
-      oneDay: centsToInput(listing.pricing.oneDayCents),
       threeDay: centsToInput(listing.pricing.threeDayCents),
       sevenDay: centsToInput(listing.pricing.sevenDayCents),
       cleaningFee: centsToInput(listing.cleaningFeeCents),

@@ -250,7 +250,6 @@ export interface ListingDraft {
   /** Optional: older listings have none. Main colour first. */
   colorNames?: string[];
   intent: 'rent' | 'sell' | 'both' | null;
-  oneDayCents: Cents | null;
   threeDayCents: Cents | null;
   sevenDayCents: Cents | null;
   salePriceCents: Cents | null;
@@ -309,10 +308,6 @@ export function validateListingDraft(draft: ListingDraft): ValidationResult {
   const sellable = draft.intent === 'sell' || draft.intent === 'both';
 
   if (rentable) {
-    if (draft.oneDayCents == null) return fail('Set a 1-day price.');
-    const one = validatePriceCents(draft.oneDayCents, '1-day price');
-    if (!one.ok) return one;
-
     if (draft.threeDayCents == null) return fail('Set a 3-day price.');
     const three = validatePriceCents(draft.threeDayCents, '3-day price');
     if (!three.ok) return three;
@@ -321,12 +316,9 @@ export function validateListingDraft(draft: ListingDraft): ValidationResult {
     const seven = validatePriceCents(draft.sevenDayCents, '7-day price');
     if (!seven.ok) return seven;
 
-    // None of these are hard rules of the world, but a longer rental
-    // priced below a shorter one is almost always a typo, and it would
-    // quietly cost her money on every booking.
-    if (draft.threeDayCents < draft.oneDayCents) {
-      return fail('The 3-day price is lower than the 1-day price. Is that right?');
-    }
+    // Not a hard rule of the world, but a longer rental priced below a
+    // shorter one is almost always a typo, and it would quietly cost her
+    // money on every booking.
     if (draft.sevenDayCents < draft.threeDayCents) {
       return fail('The 7-day price is lower than the 3-day price. Is that right?');
     }

@@ -1523,10 +1523,6 @@ async function main(): Promise<void> {
         intent,
         status: 'active',
         pricing: {
-          // An overnight is cheaper than three days but not a third of
-          // it — the lender still loses the piece for a weekend either
-          // way. 0.7x is the usual shape.
-          oneDayCents: item.rent != null ? Math.round(item.rent * 0.7) * 100 : null,
           threeDayCents: item.rent != null ? item.rent * 100 : null,
           // A week is worth more than two three-day rentals to a lender,
           // but less than double to a renter. 1.6x is the usual shape.

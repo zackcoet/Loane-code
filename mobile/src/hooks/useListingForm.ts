@@ -47,7 +47,6 @@ export interface ListingFormState {
   colorNames: ColorName[];
   intent: ListingIntent | null;
   /** Kept as typed text so "12.5" behaves while she is still typing. */
-  oneDay: string;
   threeDay: string;
   sevenDay: string;
   salePrice: string;
@@ -78,7 +77,6 @@ export const EMPTY_FORM: ListingFormState = {
   occasions: [],
   colorNames: [],
   intent: null,
-  oneDay: '',
   threeDay: '',
   sevenDay: '',
   salePrice: '',
@@ -215,7 +213,6 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
       occasions: form.occasions,
       colorNames: form.colorNames,
       intent: form.intent,
-      oneDayCents: toCents(form.oneDay),
       threeDayCents: toCents(form.threeDay),
       sevenDayCents: toCents(form.sevenDay),
       salePriceCents: toCents(form.salePrice),
@@ -320,7 +317,6 @@ export function useListingForm(initial: ListingFormState = EMPTY_FORM) {
           // "Available now" off means it is listed but not bookable yet.
           status: form.availableNow ? ('active' as const) : ('paused' as const),
           pricing: {
-            oneDayCents: rentable ? draft.oneDayCents : null,
             threeDayCents: rentable ? draft.threeDayCents : null,
             sevenDayCents: rentable ? draft.sevenDayCents : null,
           },

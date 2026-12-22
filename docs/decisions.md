@@ -6,6 +6,20 @@ much as the answer.
 
 ---
 
+## 2026-12-22 — No one-day rentals (experiment)
+
+**Decision:** Ella removed the one-day option. Rentals are 3 or 7 days,
+and lenders no longer set a 1-day price. The server refuses a one-day
+request too, because it reads the same `RENTAL_DURATIONS` list.
+
+**Existing data:** a listing saved earlier may still hold a
+`oneDayCents` value. Nothing reads it, and it goes the next time the
+listing is edited. Existing one-day bookings are untouched.
+
+**Status:** local experiment. Needs Zack's OK before it goes further.
+
+---
+
 ## 2026-12-21 — Softer, Nuuly-inspired styling (experiment)
 
 **Decision:** Ella asked for an off-white page, visible blue, no cursive
