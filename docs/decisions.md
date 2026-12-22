@@ -6,6 +6,45 @@ much as the answer.
 
 ---
 
+## 2026-12-21 — Softer, Nuuly-inspired styling (experiment)
+
+**Decision:** Ella asked for an off-white page, visible blue, no cursive
+logo, and an app that feels more like Nuuly.
+
+- The page is warm off-white `#FAF7F0`; cards on it are white.
+- Blue is used for the profile and menu bands, the campus label, chosen
+  filters, try-on badges and free days. It was only on the renter's side
+  of a booking before, so most screens showed none.
+- Garments are white rounded cards. A profile's closet is two across,
+  with name and price under the photo.
+- Labels, titles and buttons are sentence case. `LABEL_CASE` in
+  `tokens.ts` brings the uppercase back.
+- The name is plain bold type instead of the script artwork.
+
+**Unchanged on purpose:** feed photos stay edge to edge, which was
+Zack's call.
+
+**Status:** local experiment. This departs from the "uppercase labels,
+square corners" look in CLAUDE.md, so it needs Zack's OK.
+
+---
+
+## 2026-12-21 — Colour themes, and Amaranth & Gold (experiment)
+
+**Decision:** Ella compared four palettes and picked wine `#7D1538`,
+brick `#BC2C1A`, gold `#DACC3E`, blue `#7FB7BE` and mint `#D3F3EE`. The
+app's colours are now chosen by one word, `THEME` in
+`shared/src/tokens.ts`: `amaranth`, `rings` or `mono`.
+
+**Why:** wine buttons and wine-on-white text are easy to read, and gold
+(lending) and blue (renting) are easy to tell apart. Gold and blue are
+backgrounds only, always under dark text.
+
+**Status:** Ella's experiment, local only. Needs Zack's OK before it
+goes anywhere. The app icon and splash screen are unchanged.
+
+---
+
 ## 2026-10-05 — Legal documents are append-only once published
 
 **Decision:** Published Terms and Privacy versions live in `legalDocs` as

@@ -8,7 +8,7 @@
  */
 
 import { ActionSheetIOS, Alert, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { fontFamilyFor, color, controls, spacing, type } from '@loane/shared';
+import { fontFamilyFor, color, controls, radius, spacing, type } from '@loane/shared';
 import { Text } from './Text';
 
 export interface GridPhoto {
@@ -109,6 +109,7 @@ const styles = StyleSheet.create({
   tile: {
     width: controls.thumbnail,
     height: controls.thumbnail,
+    borderRadius: radius.panel,
     borderWidth: 1,
     borderColor: color.border.default,
     overflow: 'hidden',

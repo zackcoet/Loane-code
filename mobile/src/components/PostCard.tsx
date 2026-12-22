@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
    * the next.
    */
   card: {
-    backgroundColor: color.surface.raised,
+    backgroundColor: color.surface.page,
     paddingBottom: spacing.md,
     marginBottom: spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,

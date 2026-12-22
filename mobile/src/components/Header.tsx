@@ -6,7 +6,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { IconButton } from './IconButton';
-import { color, controls, fontFamilyFor, iconSize, spacing, type } from '@loane/shared';
+import { LABEL_CASE, color, controls, fontFamilyFor, iconSize, spacing, type } from '@loane/shared';
 
 interface Props {
   title: string;
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor(type.label.weight),
     fontSize: type.label.size,
     letterSpacing: type.label.letterSpacing,
-    textTransform: 'uppercase',
+    textTransform: LABEL_CASE,
     color: color.text.primary,
   },
 });

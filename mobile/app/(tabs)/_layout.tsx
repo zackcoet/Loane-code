@@ -101,7 +101,7 @@ function PostButton() {
   return (
     <WalkthroughTarget target="post">
       <View style={styles.postButton}>
-        <Icon name="add" size={30} tint={color.role.renter.label} />
+        <Icon name="add" size={30} tint={color.button.add.label} />
       </View>
     </WalkthroughTarget>
   );
@@ -290,12 +290,12 @@ const styles = StyleSheet.create({
     width: POST_BUTTON_SIZE,
     height: POST_BUTTON_SIZE,
     borderRadius: radius.pill,
-    backgroundColor: color.role.renter.background,
+    backgroundColor: color.button.add.background,
     alignItems: 'center',
     justifyContent: 'center',
     // Lifts it proud of the tab row.
     marginTop: -26,
-    shadowColor: color.role.renter.background,
+    shadowColor: color.button.add.background,
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: radius.pill,
-    backgroundColor: color.role.renter.background,
+    backgroundColor: color.button.add.background,
   },
   avatarRing: {
     width: iconSize.tab,

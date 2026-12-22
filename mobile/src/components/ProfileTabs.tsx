@@ -45,6 +45,7 @@ import { useIsSaved } from '../hooks/useSaved';
 const TILE_TALL = 4 / 3;
 
 const TABS = ['closet', 'posts'] as const;
+const TAB_LABELS = { closet: 'Closet', posts: 'Posts' } as const;
 type ProfileTab = (typeof TABS)[number];
 
 const COLUMNS = 3;
@@ -69,6 +70,8 @@ export function ProfileTabs({ uid, isMe }: Props) {
   const listings = useUserListings(uid);
 
   const tileWidth = (width - GUTTER * (COLUMNS - 1)) / COLUMNS;
+  // Pieces are cards, two across, so the name and price have room.
+  const cardWidth = (width - spacing.md * 3) / 2;
 
   return (
     <View style={styles.wrapper}>
@@ -82,7 +85,7 @@ export function ProfileTabs({ uid, isMe }: Props) {
             style={[styles.tab, tab === value && styles.tabActive]}
           >
             <Text variant="label" tone={tab === value ? 'primary' : 'muted'}>
-              {value}
+              {TAB_LABELS[value]}
             </Text>
           </Pressable>
         ))}
@@ -100,19 +103,15 @@ export function ProfileTabs({ uid, isMe }: Props) {
                 : 'She has not listed anything yet.'
             }
             actionLabel={isMe ? 'Add a piece' : undefined}
-            onAction={
-              isMe
-                ? () => router.push('/add-to-closet')
-                : undefined
-            }
+            onAction={isMe ? () => router.push('/add-to-closet') : undefined}
           />
         ) : (
-          <View style={styles.grid}>
+          <View style={styles.closetGrid}>
             {listings.items.map((listing) => (
               <ClosetTile
                 key={listing.id}
                 listing={listing}
-                size={tileWidth}
+                size={cardWidth}
                 onPress={() =>
                   router.push({ pathname: '/listing/[id]', params: { id: listing.id } })
                 }
@@ -181,24 +180,22 @@ function ClosetTile({
           ? `${listing.name}, ${price}${rent != null ? ' for three days' : ' to own'}`
           : listing.name
       }
-      style={({ pressed }) => [
-        styles.tile,
-        { width: size, height: size * TILE_TALL },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.closetCard, { width: size }, pressed && styles.pressed]}
     >
       {listing.coverUrl ? (
-        <Image source={{ uri: listing.coverUrl }} style={styles.image} resizeMode="cover" />
-      ) : null}
+        <Image source={{ uri: listing.coverUrl }} style={styles.closetPhoto} resizeMode="cover" />
+      ) : (
+        <View style={styles.closetPhoto} />
+      )}
+      <Text variant="bodySmall" tone="secondary" numberOfLines={1} style={styles.closetName}>
+        {listing.name}
+      </Text>
       {price ? (
-        <View style={styles.price}>
-          <Text variant="caption" tone="primary" uppercase={false}>
-            {price}
-            {rent == null ? ' buy' : ''}
-          </Text>
-        </View>
+        <Text variant="bodySmall" style={styles.closetPrice}>
+          {price}
+          {rent == null ? ' to buy' : ''}
+        </Text>
       ) : null}
-
       <Pressable
         onPress={() => void toggle('closet')}
         hitSlop={10}
@@ -206,11 +203,7 @@ function ClosetTile({
         accessibilityLabel={saved ? `Remove ${listing.name} from saved` : `Save ${listing.name}`}
         style={styles.tileHeart}
       >
-        <Icon
-          name={saved ? 'heart' : 'heart-outline'}
-          size={16}
-          tint={color.text.inverse}
-        />
+        <Icon name={saved ? 'heart' : 'heart-outline'} size={16} tint={color.border.accent} />
       </Pressable>
     </Pressable>
   );
@@ -265,22 +258,30 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   tileHeart: {
     position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    padding: 4,
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: radius.pill,
-    backgroundColor: color.scrim.onPhoto,
+    backgroundColor: color.surface.raised,
   },
+  closetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, padding: spacing.md },
+  closetCard: {
+    borderRadius: radius.panel,
+    overflow: 'hidden',
+    paddingBottom: spacing.md,
+    backgroundColor: color.surface.raised,
+  },
+  closetPhoto: {
+    width: '100%',
+    aspectRatio: 1 / TILE_TALL,
+    backgroundColor: color.surface.muted,
+  },
+  closetName: { textAlign: 'center', marginTop: spacing.sm, paddingHorizontal: spacing.sm },
+  closetPrice: { textAlign: 'center', fontWeight: '600' },
   image: { width: '100%', height: '100%' },
-  price: {
-    position: 'absolute',
-    left: 4,
-    bottom: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    backgroundColor: color.scrim.onPhoto,
-  },
   tagged: {
     position: 'absolute',
     right: 4,

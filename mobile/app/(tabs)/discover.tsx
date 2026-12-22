@@ -260,7 +260,7 @@ export default function Discover() {
             accessibilityState={{ selected: tab === value }}
           >
             <Text variant="label" tone={tab === value ? 'primary' : 'muted'}>
-              {value}
+              {value === 'explore' ? 'Explore' : 'Following'}
             </Text>
           </Pressable>
         ))}
@@ -283,11 +283,7 @@ export default function Discover() {
                 : 'Closets on your campus will show up here as students list their finds.'
           }
           actionLabel={activeCount > 0 ? 'Clear filters' : undefined}
-          onAction={
-            activeCount > 0
-              ? () => setFilters(EMPTY_FILTERS)
-              : undefined
-          }
+          onAction={activeCount > 0 ? () => setFilters(EMPTY_FILTERS) : undefined}
         />
       ) : (
         <FlatList
@@ -380,6 +376,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border.default,
     borderRadius: radius.pill,
+    backgroundColor: color.surface.raised,
   },
   searchGlyph: { marginRight: spacing.sm },
   searchInput: {
@@ -406,11 +403,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border.default,
     borderRadius: radius.pill,
+    backgroundColor: color.surface.raised,
     paddingHorizontal: spacing.md,
   },
   toolButtonActive: {
-    backgroundColor: color.role.shared.background,
-    borderColor: color.role.shared.border,
+    backgroundColor: color.accent.background,
+    borderColor: color.accent.background,
   },
   tabRow: {
     flexDirection: 'row',

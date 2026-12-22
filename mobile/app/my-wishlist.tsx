@@ -287,8 +287,7 @@ const styles = StyleSheet.create({
   lookTile: {
     aspectRatio: 0.8,
     marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: color.border.default,
+    borderRadius: radius.panel,
     backgroundColor: color.surface.muted,
     overflow: 'hidden',
   },

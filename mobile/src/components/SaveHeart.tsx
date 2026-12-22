@@ -44,7 +44,7 @@ export function SaveHeart({ listingId, name }: Props) {
       }
       style={({ pressed }) => [styles.heart, pressed && styles.pressed]}
     >
-      <Icon name={saved ? 'heart' : 'heart-outline'} size={GLYPH} tint={color.text.inverse} />
+      <Icon name={saved ? 'heart' : 'heart-outline'} size={GLYPH} tint={color.border.accent} />
     </Pressable>
   );
 }

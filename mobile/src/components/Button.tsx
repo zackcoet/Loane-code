@@ -1,5 +1,5 @@
 /**
- * Loane's button. Small uppercase letter-spaced label, square corners.
+ * Loane's button. Sentence-case label, softly rounded corners.
  *
  * The primary action is CHERRY with a white label, because the primary
  * action is where the brand should be loudest — "Request to rent",
@@ -24,7 +24,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { color, controls, fontFamilyFor, radius, spacing, type } from '@loane/shared';
+import { LABEL_CASE, color, controls, fontFamilyFor, radius, spacing, type } from '@loane/shared';
 
 type Variant = 'primary' | 'dark' | 'outline' | 'text';
 
@@ -66,7 +66,9 @@ export function Button({
       ? color.button.primary.label
       : variant === 'dark'
         ? color.button.dark.label
-        : color.icon.default;
+        : variant === 'outline'
+          ? color.button.outline.label
+          : color.text.primary;
 
   return (
     <Pressable
@@ -106,14 +108,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.sm,
+    borderRadius: radius.panel,
   },
   primary: { backgroundColor: color.button.primary.background },
   dark: { backgroundColor: color.button.dark.background },
   outline: {
-    backgroundColor: color.surface.page,
+    backgroundColor: color.button.outline.background,
     borderWidth: 1,
-    borderColor: color.border.inverse,
+    borderColor: color.button.outline.border,
   },
   textOnly: { height: controls.minTapTarget, backgroundColor: 'transparent' },
   filledDisabled: { backgroundColor: color.surface.disabled },
@@ -143,7 +145,7 @@ const styles = StyleSheet.create({
     lineHeight: type.button.lineHeight,
     fontWeight: '600',
     letterSpacing: type.button.letterSpacing,
-    textTransform: 'uppercase',
+    textTransform: LABEL_CASE,
     // Uppercase with letter-spacing is the shape most likely to clip.
     textAlign: 'center',
   },

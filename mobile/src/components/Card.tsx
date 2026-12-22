@@ -2,7 +2,7 @@
  * A white block that lifts off the page.
  *
  * Used all over the mockups for settings rows, safety tips, stat panels
- * and sheet options. Square corners, because that is the look.
+ * and sheet options. Rounded, to match the garment cards.
  *
  * It carries a very soft shadow as well as the hairline. A white card on
  * a cream page did not need one; on a white page it does, or the card
@@ -12,7 +12,7 @@
  */
 
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { color, controls, spacing } from '@loane/shared';
+import { color, controls, radius, spacing } from '@loane/shared';
 
 interface Props {
   children: React.ReactNode;
@@ -44,6 +44,7 @@ export function Card({ children, onPress, accessibilityLabel, flush, style }: Pr
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
+    borderRadius: radius.panel,
     borderColor: color.border.default,
     backgroundColor: color.surface.raised,
     shadowColor: color.shadow.card,

@@ -25,8 +25,6 @@ import { auth } from '../src/firebase/config';
 import { useMyBookings } from '../src/hooks/useBookings';
 
 const WIDTH = Math.min(320, Dimensions.get('window').width * 0.84);
-/** The script "loane" at the top of the menu. */
-const WORDMARK_WIDTH = 108;
 
 interface Item {
   label: string;
@@ -115,7 +113,7 @@ export default function Menu() {
           {/* The word alone, centred. A spacer the width of the close
               button on the left keeps it truly centred in the panel. */}
           <View style={styles.headerSide} />
-          <Wordmark width={WORDMARK_WIDTH} />
+          <Wordmark />
           <View style={styles.headerSide}>
             <IconButton name="close" onPress={() => close()} accessibilityLabel="Close menu" />
           </View>
@@ -202,9 +200,7 @@ const styles = StyleSheet.create({
   headerSide: { width: controls.minTapTarget, alignItems: 'flex-end' },
   quick: {
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: color.border.default,
+    backgroundColor: color.surface.section,
   },
   quickItem: {
     flex: 1,

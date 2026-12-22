@@ -243,10 +243,10 @@ export function TaggablePhoto({
                     style={[styles.label, flip ? styles.labelLeft : styles.labelRight]}
                   >
                     <View style={styles.labelText}>
-                      <Text variant="caption" tone="inverse" numberOfLines={1}>
+                      <Text variant="caption" style={styles.onLabel} numberOfLines={1}>
                         {tag.name}
                       </Text>
-                      <Text variant="caption" tone="inverse">
+                      <Text variant="caption" tone="secondary">
                         {tag.priceCents3Day != null
                           ? `${formatCentsShort(tag.priceCents3Day)} · 3 days`
                           : tag.salePriceCents != null
@@ -299,8 +299,8 @@ export function TaggablePhoto({
           accessibilityLabel={`${firstTag.name}${firstPrice ? `, ${firstPrice}` : ''}`}
           style={styles.hint}
         >
-          <Icon name="pricetag" size={14} tint={color.text.inverse} />
-          <Text variant="bodySmall" tone="inverse" numberOfLines={1} style={styles.hintText}>
+          <Icon name="pricetag" size={14} tint={color.border.accent} />
+          <Text variant="bodySmall" numberOfLines={1} style={[styles.onLabel, styles.hintText]}>
             {firstTag.name}
             {firstPrice ? ` · ${firstPrice}` : ''}
           </Text>
@@ -347,8 +347,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    backgroundColor: color.surface.inverse,
+    borderRadius: radius.panel,
+    backgroundColor: color.surface.raised,
   },
   labelText: { flexShrink: 1, justifyContent: 'center' },
   labelRight: { left: 0 },
@@ -364,16 +364,19 @@ const styles = StyleSheet.create({
   },
   hint: {
     position: 'absolute',
-    left: spacing.md,
+    left: spacing.xl,
+    right: spacing.xl,
     bottom: spacing.md,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    maxWidth: '80%',
+    minHeight: controls.minTapTarget,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
-    borderRadius: radius.pill,
-    backgroundColor: color.scrim.onPhoto,
+    borderRadius: radius.panel,
+    backgroundColor: color.surface.raised,
   },
+  /** Wine words on the white label. */
+  onLabel: { color: color.border.accent },
   hintText: { flexShrink: 1, fontWeight: '600' },
 });

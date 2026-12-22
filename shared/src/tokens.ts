@@ -89,29 +89,96 @@ const brandPalette = {
 } as const;
 
 /**
- * EXPERIMENT, December 2026: Ella asked to see the app in black and white.
+ * EXPERIMENT, December 2026: which colours the app wears. One word here
+ * switches everything, so going back is a one-word change.
  *
- * true  every brand colour becomes black, white or a grey: red turns
- *       black (white text still reads on it), lime and the pale tints
- *       turn light greys (black text still reads on them), and the
- *       logo rings are drawn in black.
- * false the colours above, untouched.
- *
- * One switch, so going back is a one-word change.
+ *   amaranth  Ella's pick, 2026-12-21: wine, brick, gold, pale blue, mint
+ *   rings     chartreuse and raspberry, from her ring artwork
+ *   mono      black and white
  */
-export const MONOCHROME = true;
+export type ThemeName = 'amaranth' | 'rings' | 'mono';
+export const THEME = 'amaranth' as ThemeName;
 
-export const palette = MONOCHROME
-  ? {
-      ...brandPalette,
-      lime: '#E2E2E2',
-      red: '#000000',
-      limeSoft: '#F0F0F0',
-      redSoft: '#F0F0F0',
-      green700: '#000000',
-      amber700: '#000000',
-    }
-  : brandPalette;
+type Palette = Record<keyof typeof brandPalette | RoleColour, string>;
+
+/**
+ * Jobs that some themes give a colour of their own. In `rings` and
+ * `mono` they all collapse onto red or black.
+ */
+type RoleColour =
+  /** Main buttons, and the right ring with the script wordmark. */
+  | 'primary'
+  /** Selected chips and tabs, badges, stars. White text on it. */
+  | 'selected'
+  /** The renter's side of a booking, and the only text readable on it. */
+  | 'renter'
+  | 'onRenter'
+  /** The canvas behind everything. Cards on it are white. */
+  | 'page'
+  /** Selected filters and free days, and the only text readable on it. */
+  | 'accent'
+  | 'onAccent';
+
+const THEMES: Record<ThemeName, Palette> = {
+  /**
+   * Her five: #7D1538 amaranth, #BC2C1A brick, #DACC3E gold, #7FB7BE
+   * blue, #D3F3EE mint. Gold and blue are BACKGROUNDS ONLY, under dark
+   * text (11:1 and 8:1); as ink on white they are too pale to read.
+   * Added to hers: a near-black wine for text, a warm off-white page,
+   * and her blue lightened for the wide bands.
+   */
+  amaranth: {
+    ...brandPalette,
+    lime: '#DACC3E',
+    red: '#BC2C1A',
+    primary: '#7D1538',
+    selected: '#7D1538',
+    renter: '#7FB7BE',
+    onRenter: '#2A0A14',
+    page: '#FAF7F0',
+    accent: '#7FB7BE',
+    onAccent: '#2A0A14',
+    limeSoft: '#F7F3CF',
+    redSoft: '#F8E3E6',
+    // Her blue, lightened. Mint was so pale on off-white it vanished.
+    mist: '#D9EAEC',
+    mistDeep: '#C4DEE2',
+    grey50: '#F1EDE4',
+    grey100: '#E9E4D9',
+    ink900: '#2A0A14',
+    ink600: 'rgba(42, 10, 20, 0.72)',
+    ink400: 'rgba(42, 10, 20, 0.64)',
+    ink300: 'rgba(42, 10, 20, 0.42)',
+  },
+  rings: {
+    ...brandPalette,
+    primary: brandPalette.red,
+    selected: brandPalette.black,
+    renter: brandPalette.red,
+    onRenter: brandPalette.white,
+    page: brandPalette.white,
+    accent: brandPalette.black,
+    onAccent: brandPalette.white,
+  },
+  mono: {
+    ...brandPalette,
+    lime: '#E2E2E2',
+    red: '#000000',
+    limeSoft: '#F0F0F0',
+    redSoft: '#F0F0F0',
+    green700: '#000000',
+    amber700: '#000000',
+    primary: '#000000',
+    selected: '#000000',
+    renter: '#000000',
+    onRenter: '#FFFFFF',
+    page: '#FFFFFF',
+    accent: '#000000',
+    onAccent: '#FFFFFF',
+  },
+};
+
+export const palette = THEMES[THEME];
 
 /**
  * What each garment colour LOOKS like, for the dot on a colour chip.
@@ -161,8 +228,8 @@ export const color = {
   },
 
   surface: {
-    /** The page. White. */
-    page: palette.white,
+    /** The page. Off-white in `amaranth`, so white cards show on it. */
+    page: palette.page,
     /**
      * A banded section: a summary block, the strip behind a header.
      * Use it to break a long white screen into parts, not to fill one.
@@ -182,9 +249,9 @@ export const color = {
     default: palette.line10,
     strong: palette.line18,
     /** A focused input. */
-    focus: palette.black,
+    focus: palette.ink900,
     /** Selected tabs and small active indicators. */
-    accent: palette.black,
+    accent: palette.selected,
     inverse: palette.black,
     error: palette.red,
   },
@@ -197,16 +264,21 @@ export const color = {
   },
 
   button: {
-    /** The primary action: red with a white label. */
-    primary: { background: palette.red, label: palette.white },
+    /** The primary action, with a white label. */
+    primary: { background: palette.primary, label: palette.white },
+    /** The + in the tab bar, and unread dots: the loudest thing on screen. */
+    add: { background: palette.red, label: palette.white },
     /**
      * Black. For a primary action that should NOT feel celebratory,
      * such as reporting another student.
      */
     dark: { background: palette.black, label: palette.white },
-    outline: { background: palette.white, border: palette.black, label: palette.black },
+    outline: { background: palette.white, border: palette.line18, label: palette.primary },
     disabled: { background: palette.grey100, label: palette.ink300 },
   },
+
+  /** Something chosen or open: a selected filter, a free day. */
+  accent: { background: palette.accent, label: palette.onAccent },
 
   status: {
     success: palette.green700,
@@ -228,15 +300,17 @@ export const color = {
    */
   logo: {
     left: palette.lime,
-    right: palette.red,
+    right: palette.primary,
     /** LOANE, under the mark. */
     wordmark: palette.ink900,
     /** Paints the ring artwork one colour; undefined keeps its own two. */
-    ringsTint: MONOCHROME ? palette.black : undefined,
+    ringsTint: THEME === 'mono' ? palette.black : undefined,
   },
 
   /**
    * WHO AN ELEMENT IS FOR. Ella's rule, and the spine of the palette.
+   * Colours below are the `rings` theme; `amaranth` uses gold for
+   * lender, blue under dark text for renter, and wine for shared.
    *
    *   lender  lime, black text  : her closet, her earnings, her requests
    *                               to answer, listing a piece
@@ -255,13 +329,13 @@ export const color = {
       label: palette.ink900,
     },
     renter: {
-      background: palette.red,
-      border: palette.red,
-      label: palette.white,
+      background: palette.renter,
+      border: palette.renter,
+      label: palette.onRenter,
     },
     shared: {
-      background: palette.black,
-      border: palette.black,
+      background: palette.selected,
+      border: palette.selected,
       label: palette.white,
     },
   },
@@ -360,12 +434,19 @@ export const type = {
   /** Default body copy. */
   body: { size: fontSize.lg, lineHeight: 24, weight: fontWeight.regular },
   bodySmall: { size: fontSize.md, lineHeight: 21, weight: fontWeight.regular },
-  /** Small uppercase letter-spaced label, e.g. "SIGN IN TO YOUR CLOSET". */
-  label: { size: 12, lineHeight: 16, weight: fontWeight.medium, letterSpacing: 1.4 },
+  /** Titles, tabs and field labels. Sentence case; see LABEL_CASE. */
+  label: { size: 14, lineHeight: 19, weight: fontWeight.semibold, letterSpacing: 0 },
   /** The floor. Tab labels, stat captions. Nothing smaller than this. */
-  caption: { size: fontSize.xs, lineHeight: 14, weight: fontWeight.medium, letterSpacing: 1 },
-  button: { size: fontSize.md, lineHeight: 20, weight: fontWeight.semibold, letterSpacing: 1.2 },
+  caption: { size: 12, lineHeight: 16, weight: fontWeight.medium, letterSpacing: 0 },
+  button: { size: 16, lineHeight: 21, weight: fontWeight.semibold, letterSpacing: 0 },
 } as const;
+
+/**
+ * How labels, titles and buttons are cased. Everything was uppercase and
+ * letter-spaced until Ella asked for a softer feel (2026-12-21). Put
+ * 'uppercase' here to bring the old look back.
+ */
+export const LABEL_CASE = 'none' as 'none' | 'uppercase';
 
 // ---------------------------------------------------------------------------
 // Space, shape and size
@@ -387,6 +468,8 @@ export const radius = {
   none: 0,
   sm: 4,
   md: 8,
+  /** Cards, buttons and the labels that sit on photos. */
+  panel: 12,
   lg: 16,
   /** A feed card. Softer than the rest of the app, on purpose. */
   card: 20,

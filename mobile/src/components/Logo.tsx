@@ -1,18 +1,12 @@
 /**
- * The Loane mark: Ella's two interlocking rings, lime and red, and the
- * script "loane" wordmark. EXPERIMENT, December 2026.
+ * The Loane mark: Ella's two interlocking rings, and the name in plain
+ * bold type. EXPERIMENT, December 2026.
  *
- * BOTH ARE HIGH-RESOLUTION RENDERS OF ELLA'S OWN ARTWORK.
+ *   assets/logo-rings.png            868 x 876, chartreuse and raspberry
+ *   assets/logo-rings-amaranth.png   the same artwork in gold and wine
  *
- *   assets/logo-rings.png   868 x 876. The rings' exact centres, radii,
- *                           thickness and interlock were measured from
- *                           her 171px file and drawn as perfect circles,
- *                           so they are smooth at any size. Crisp to
- *                           about 290pt tall on a 3x iPhone.
- *   assets/loane-script.png 1380 x 598, tinted raspberry in the app.
- *                           Her script "loane" traced into
- *                           smooth curves from her 406px image and
- *                           re-rendered. Crisp to about 460pt wide.
+ * Both are high-resolution renders of Ella's own artwork, crisp to about
+ * 290pt tall on a 3x iPhone.
  *
  * The old 171px rings were drawn at ~146pt on the welcome screen — 2.5x
  * past what they could hold — which is why it looked blurry.
@@ -20,21 +14,23 @@
  * Two lockups:
  *
  *   mark   the rings alone: headers, the loader, the + sheet
- *   below  the rings with the script wordmark underneath
+ *   below  the rings with the name underneath
  *
  * `across` is kept as a name so older screens keep working, and
  * resolves to `below`. `raised` adds a soft shadow under each piece,
  * for the welcome screen where the logo is the whole page.
  */
 
-import { Image, StyleSheet, View } from 'react-native';
-import { color } from '@loane/shared';
-import RINGS from '../../assets/logo-rings.png';
-import SCRIPT from '../../assets/loane-script.png';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { THEME, color, fontSize, fonts } from '@loane/shared';
+import RINGS_ORIGINAL from '../../assets/logo-rings.png';
+import RINGS_AMARANTH from '../../assets/logo-rings-amaranth.png';
 
-/** Each artwork's own proportions, width over height. */
+/** Two-colour artwork cannot be tinted, so each colour theme has its own file. */
+const RINGS = THEME === 'amaranth' ? RINGS_AMARANTH : RINGS_ORIGINAL;
+
+/** The artwork's own proportions, width over height. */
 const RINGS_ASPECT = 868 / 876;
-const SCRIPT_ASPECT = 1380 / 598;
 
 /**
  * How tall the rings are drawn, relative to `size`.
@@ -45,8 +41,8 @@ const SCRIPT_ASPECT = 1380 / 598;
  */
 const HEIGHT_PER_SIZE = 1.4;
 
-/** The wordmark's width relative to the rings' width. */
-const SCRIPT_PER_RINGS = 1.15;
+/** The word's type size relative to `size`. */
+const WORD_PER_SIZE = 0.62;
 
 /** Below this size the wordmark is dropped unless asked for. */
 const WORDMARK_INSIDE_MIN = 64;
@@ -90,18 +86,20 @@ export function Mark({ size, raised = false }: { size: number; raised?: boolean 
 }
 
 /**
- * The script "loane" on its own, no rings. For places where the word
- * carries the brand by itself, like the top of the side menu.
+ * The name in plain bold lowercase, for places where the word carries the
+ * brand by itself, like the top of the side menu. This replaced the
+ * script artwork; Ella asked for the cursive to go (2026-12-21).
  */
-export function Wordmark({ width }: { width: number }) {
+export function Wordmark({ size = fontSize['3xl'] }: { size?: number }) {
   return (
-    <Image
-      source={SCRIPT}
-      style={{ width, height: Math.round(width / SCRIPT_ASPECT), tintColor: color.logo.right }}
-      resizeMode="contain"
-      accessibilityRole="image"
-      accessibilityLabel="Loane"
-    />
+    <Text
+      style={[
+        styles.word,
+        { fontFamily: fonts.heading, fontSize: size, lineHeight: Math.round(size * 1.25) },
+      ]}
+    >
+      loane
+    </Text>
   );
 }
 
@@ -111,19 +109,11 @@ export function Logo({ size = 96, lockup = 'auto', raised = false, gap = 4 }: Pr
 
   if (resolved === 'mark') return <Mark size={size} raised={raised} />;
 
-  const width = Math.round(markBox(size).width * SCRIPT_PER_RINGS);
   return (
     <View style={styles.stack}>
       <Mark size={size} raised={raised} />
-      <View style={[{ marginTop: gap }, raised && styles.scriptShadow]}>
-        <Image
-          source={SCRIPT}
-          // Raspberry, the right ring's colour, so word and mark match.
-          // The artwork is one colour, so a tint recolours it exactly.
-          style={{ width, height: Math.round(width / SCRIPT_ASPECT), tintColor: color.logo.right }}
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
+      <View style={{ marginTop: gap }}>
+        <Wordmark size={Math.round(size * WORD_PER_SIZE)} />
       </View>
     </View>
   );
@@ -137,12 +127,5 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 8 },
   },
-  // Lighter and closer than the rings, so the word reads as pressed
-  // into the page rather than floating above it.
-  scriptShadow: {
-    shadowColor: color.shadow.logo,
-    shadowOpacity: 0.12,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 2 },
-  },
+  word: { letterSpacing: -0.5, color: color.logo.right },
 });

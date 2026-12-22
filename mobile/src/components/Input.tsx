@@ -5,7 +5,7 @@
  */
 
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { fontFamilyFor, color, controls, spacing, type, fonts } from '@loane/shared';
+import { LABEL_CASE, fontFamilyFor, color, controls, spacing, type, fonts } from '@loane/shared';
 
 interface Props extends TextInputProps {
   error?: string | null;
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor('500'),
     fontSize: type.label.size,
     letterSpacing: type.label.letterSpacing,
-    textTransform: 'uppercase',
+    textTransform: LABEL_CASE,
     color: color.text.secondary,
     marginBottom: spacing.sm,
   },

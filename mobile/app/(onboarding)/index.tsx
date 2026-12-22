@@ -43,9 +43,7 @@ export default function Splash() {
           >
             <Logo size={76} lockup="below" raised gap={spacing.lg} />
           </Animated.View>
-          <Text style={styles.tagline}>
-            {brand.taglines.primary.toUpperCase().replace('.', ' .')}
-          </Text>
+          <Text style={styles.tagline}>{brand.taglines.primary}</Text>
         </View>
 
         <View style={styles.footer}>
@@ -73,7 +71,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor(type.label.weight),
     marginTop: spacing.lg,
     fontSize: type.label.size,
-    letterSpacing: 3,
     color: color.text.secondary,
   },
   footer: { marginTop: spacing.xxl },

@@ -56,8 +56,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: color.border.default,
+    borderColor: color.border.strong,
     borderRadius: radius.pill,
+    backgroundColor: color.surface.raised,
     paddingHorizontal: spacing.md,
   },
   withSwatch: { flexDirection: 'row', gap: spacing.xs, paddingLeft: spacing.sm },
@@ -72,9 +73,9 @@ const styles = StyleSheet.create({
   },
   swatchPart: { flex: 1 },
   chipActive: {
-    backgroundColor: color.role.shared.background,
-    borderColor: color.role.shared.border,
+    backgroundColor: color.accent.background,
+    borderColor: color.accent.background,
   },
   text: { fontFamily: fonts.body, fontSize: type.bodySmall.size, color: color.text.primary },
-  textActive: { color: color.role.shared.label },
+  textActive: { color: color.accent.label },
 });

@@ -62,7 +62,7 @@ export function ListingCard({ listing, width, onPress, onPressOwner, hideSave, o
             tapping in. */}
         {isTryOnEligible(listing) ? (
           <View style={styles.readyBadge}>
-            <Icon name="sparkles" size={11} tint={color.role.shared.label} />
+            <Icon name="sparkles" size={11} tint={color.accent.label} />
             <Text style={styles.readyLabel}>Try-on</Text>
           </View>
         ) : null}
@@ -75,7 +75,7 @@ export function ListingCard({ listing, width, onPress, onPressOwner, hideSave, o
             accessibilityLabel={saved ? 'Remove from wishlist' : 'Save to wishlist'}
             style={styles.heart}
           >
-            <Icon name={saved ? 'heart' : 'heart-outline'} size={16} tint={color.text.inverse} />
+            <Icon name={saved ? 'heart' : 'heart-outline'} size={17} tint={color.border.accent} />
           </Pressable>
         )}
       </View>
@@ -119,7 +119,13 @@ export function ListingCard({ listing, width, onPress, onPressOwner, hideSave, o
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: spacing.lg },
+  card: {
+    marginBottom: spacing.md,
+    paddingBottom: spacing.md,
+    borderRadius: radius.panel,
+    overflow: 'hidden',
+    backgroundColor: color.surface.raised,
+  },
   readyBadge: {
     position: 'absolute',
     left: spacing.sm,
@@ -130,19 +136,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: radius.pill,
-    backgroundColor: color.role.shared.background,
+    backgroundColor: color.accent.background,
   },
   readyLabel: {
     fontFamily: fontFamilyFor('600'),
     fontSize: type.caption.size,
-    color: color.role.shared.label,
+    color: color.accent.label,
   },
   tryOn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
+    marginHorizontal: spacing.sm,
     height: controls.minTapTarget - 10,
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
@@ -155,26 +162,32 @@ const styles = StyleSheet.create({
     color: color.role.shared.background,
   },
   photo: { width: '100%', aspectRatio: 0.75, backgroundColor: color.surface.muted },
-  photoPlaceholder: { borderWidth: 1, borderColor: color.border.default },
+  photoPlaceholder: { backgroundColor: color.surface.muted },
   heart: {
     position: 'absolute',
     right: spacing.sm,
-    bottom: spacing.sm,
-    width: 30,
-    height: 30,
+    top: spacing.sm,
+    width: 32,
+    height: 32,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.surface.inverse,
-    opacity: 0.85,
+    backgroundColor: color.surface.raised,
   },
   name: {
     fontFamily: fonts.body,
+    textAlign: 'center',
+    paddingHorizontal: spacing.sm,
     marginTop: spacing.sm,
     fontSize: type.bodySmall.size,
     color: color.text.primary,
   },
-  metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
   // Merlot type, not a filled tag. A price is information rather than
   // an action, and a tag as loud as the Loane It button makes neither
   // one the thing to tap.
@@ -196,6 +209,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor('500'),
     fontSize: type.caption.size,
     color: color.text.muted,
+    textAlign: 'center',
+    paddingHorizontal: spacing.sm,
     marginTop: 2,
   },
 });

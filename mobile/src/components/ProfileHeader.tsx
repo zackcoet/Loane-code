@@ -72,7 +72,7 @@ export function ProfileHeader({
   const cheapest = rentPrices.length > 0 ? Math.min(...rentPrices) : null;
 
   return (
-    <View>
+    <View style={styles.band}>
       <View style={styles.identity}>
         {onPressPhoto ? (
           <Pressable
@@ -197,6 +197,8 @@ function Count({ value, label, onPress }: { value: number; label: string; onPres
 }
 
 const styles = StyleSheet.create({
+  // The blue band that opens a profile, down to the white closet cards.
+  band: { backgroundColor: color.surface.section, paddingBottom: spacing.lg },
   identity: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -227,9 +229,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderWidth: 1,
-    borderColor: color.border.default,
-    borderRadius: 999,
+    backgroundColor: color.surface.raised,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
   },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   },
   // Her closet size is a LENDER fact, on her own shop window.
   countTag: {
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     backgroundColor: color.role.lender.background,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
