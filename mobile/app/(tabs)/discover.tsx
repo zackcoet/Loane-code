@@ -166,10 +166,16 @@ export default function Discover() {
   return (
     <Screen flush>
       <View style={styles.header}>
+        {/* The title is centred on the SCREEN, on its own layer across
+            the whole row, like every other top bar. Sitting between the
+            logo and the heart, it landed wherever their widths left it.
+            pointerEvents none so it never takes a tap meant for them. */}
+        <View style={styles.titleLayer} pointerEvents="none">
+          <Text variant="label">Discover</Text>
+        </View>
         <View style={styles.logoLift}>
           <Logo size={30} lockup="mark" />
         </View>
-        <Text variant="label">Discover</Text>
         {/* No search button: this IS search. */}
         <HeaderActions hideSearch />
       </View>
@@ -254,7 +260,7 @@ export default function Discover() {
             accessibilityState={{ selected: tab === value }}
           >
             <Text variant="label" tone={tab === value ? 'primary' : 'muted'}>
-              {value}
+              {value === 'explore' ? 'Explore' : 'Following'}
             </Text>
           </Pressable>
         ))}
@@ -277,11 +283,7 @@ export default function Discover() {
                 : 'Closets on your campus will show up here as students list their finds.'
           }
           actionLabel={activeCount > 0 ? 'Clear filters' : undefined}
-          onAction={
-            activeCount > 0
-              ? () => setFilters(EMPTY_FILTERS)
-              : undefined
-          }
+          onAction={activeCount > 0 ? () => setFilters(EMPTY_FILTERS) : undefined}
         />
       ) : (
         <FlatList
@@ -351,6 +353,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
   },
+  titleLayer: {
+    // Written out rather than StyleSheet.absoluteFillObject, which is
+    // missing from the React Native typings in this project.
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   logoLift: { transform: [{ translateY: -4 }] },
   headerSpacer: { width: 46 },
   searchWrap: {
@@ -363,6 +376,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border.default,
     borderRadius: radius.pill,
+    backgroundColor: color.surface.raised,
   },
   searchGlyph: { marginRight: spacing.sm },
   searchInput: {
@@ -389,11 +403,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border.default,
     borderRadius: radius.pill,
+    backgroundColor: color.surface.raised,
     paddingHorizontal: spacing.md,
   },
   toolButtonActive: {
-    backgroundColor: color.role.shared.background,
-    borderColor: color.role.shared.border,
+    backgroundColor: color.accent.background,
+    borderColor: color.accent.background,
   },
   tabRow: {
     flexDirection: 'row',

@@ -8,6 +8,7 @@
 
 import { StyleSheet } from 'react-native';
 import {
+  LABEL_CASE,
   color,
   controls,
   fontFamilyFor,
@@ -29,7 +30,7 @@ export const label = {
   fontSize: type.label.size,
   lineHeight: type.label.lineHeight,
   letterSpacing: type.label.letterSpacing,
-  textTransform: 'uppercase' as const,
+  textTransform: LABEL_CASE,
   color: color.text.secondary,
 };
 
@@ -78,7 +79,7 @@ export const text = StyleSheet.create({
     fontSize: type.caption.size,
     lineHeight: type.caption.lineHeight,
     letterSpacing: type.caption.letterSpacing,
-    textTransform: 'uppercase',
+    textTransform: LABEL_CASE,
     color: color.text.muted,
   },
   label,

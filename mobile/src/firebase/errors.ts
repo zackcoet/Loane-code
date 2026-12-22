@@ -8,6 +8,9 @@
 import { FunctionsError } from 'firebase/functions';
 
 export function callableErrorMessage(error: unknown, fallback: string): string {
+  // She sees a sentence; the developer log gets the real error, so a
+  // "could not save" can be traced instead of guessed at.
+  console.warn('[Loane] call failed', error);
   const raw = error instanceof FunctionsError || error instanceof Error ? error.message : '';
 
   // Strip a trailing " [400]" / " [already-exists]" style suffix.
@@ -30,6 +33,7 @@ export function callableErrorMessage(error: unknown, fallback: string): string {
  * in each.
  */
 export function saveErrorMessage(error: unknown): string {
+  console.warn('[Loane] save failed', error);
   const code = (error as { code?: string } | null)?.code ?? '';
   const message = error instanceof Error ? error.message : '';
   const text = `${code} ${message}`.toLowerCase();

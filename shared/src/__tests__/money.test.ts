@@ -8,11 +8,7 @@ import {
   formatCentsShort,
   priceForDuration,
 } from '../money';
-import {
-  LATE_CANCEL_LENDER_SHARE_BPS,
-  PLATFORM_FEE_BPS,
-  RENTAL_DURATIONS,
-} from '../constants';
+import { LATE_CANCEL_LENDER_SHARE_BPS, PLATFORM_FEE_BPS, RENTAL_DURATIONS } from '../constants';
 
 /**
  * Money math. Pure arithmetic, no emulator needed.
@@ -144,9 +140,9 @@ describe('calculateFees — same-day splits like the rental', () => {
   });
 
   it('is zero when she is not in a hurry', () => {
-    expect(
-      calculateFees({ baseCents: $(35), garmentValueCents: $(200) }).sameDayPremiumCents,
-    ).toBe(0);
+    expect(calculateFees({ baseCents: $(35), garmentValueCents: $(200) }).sameDayPremiumCents).toBe(
+      0,
+    );
   });
 
   it('stacks with a cleaning fee, commissioning only the right part', () => {
@@ -214,24 +210,25 @@ describe('calculateFees — the old rules still reconcile', () => {
 });
 
 describe('priceForDuration', () => {
-  const pricing = { oneDayCents: 1200, threeDayCents: 1800, sevenDayCents: 2800 };
+  const pricing = { threeDayCents: 1800, sevenDayCents: 2800 };
 
   it('returns the price for each supported length', () => {
-    expect(priceForDuration(pricing, 1)).toBe(1200);
     expect(priceForDuration(pricing, 3)).toBe(1800);
     expect(priceForDuration(pricing, 7)).toBe(2800);
   });
 
   it('never silently falls back to another length', () => {
-    // The bug this helper exists to prevent: a 1-day rental charged the
-    // 3-day price because the old code was `days === 7 ? seven : three`.
+    // The bug this helper exists to prevent: an unsupported length charged
+    // the 3-day price because the old code was `days === 7 ? seven : three`.
+    // One day is no longer offered, so it must have no price either.
+    expect(priceForDuration(pricing, 1)).toBeNull();
     expect(priceForDuration(pricing, 2)).toBeNull();
     expect(priceForDuration(pricing, 0)).toBeNull();
     expect(priceForDuration(pricing, 30)).toBeNull();
   });
 
   it('passes a missing price through as null', () => {
-    expect(priceForDuration({ ...pricing, oneDayCents: null }, 1)).toBeNull();
+    expect(priceForDuration({ ...pricing, threeDayCents: null }, 3)).toBeNull();
   });
 
   it('covers every duration the app offers', () => {
@@ -301,10 +298,7 @@ describe('calculateRefund', () => {
   });
 
   it('refunds the renter in full whenever the lender backs out', () => {
-    for (const now of [
-      new Date('2026-10-01T00:00:00Z'),
-      new Date('2026-10-09T23:00:00Z'),
-    ]) {
+    for (const now of [new Date('2026-10-01T00:00:00Z'), new Date('2026-10-09T23:00:00Z')]) {
       const r = calculateRefund({
         amounts,
         startDate: start,

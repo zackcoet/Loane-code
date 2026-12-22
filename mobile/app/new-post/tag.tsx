@@ -37,6 +37,7 @@ import { TaggablePhoto, type PlacedTag } from '../../src/components/TaggablePhot
 import { Text } from '../../src/components/Text';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { useUserListings } from '../../src/hooks/useProfile';
+import { useRentedListings } from '../../src/hooks/useRentedListings';
 import { usePostDraft, type DraftPhoto } from '../../src/post/postDraft';
 
 export default function TagPieces() {
@@ -44,6 +45,7 @@ export default function TagPieces() {
   const { width } = useWindowDimensions();
   const { profile } = useAuth();
   const { items: myListings } = useUserListings(profile?.uid);
+  const { items: rentedListings } = useRentedListings();
   const draft = usePostDraft();
 
   /**
@@ -57,6 +59,12 @@ export default function TagPieces() {
 
   const [index, setIndex] = useState(0);
   const [picking, setPicking] = useState<{ photoId: string; x: number; y: number } | null>(null);
+  /**
+   * Whether the closet list is up. Separate from `picking` (WHERE she
+   * tapped) because on iOS a menu comes first, and opening the list at
+   * the same moment as the menu made iPhone drop one of the two.
+   */
+  const [closetOpen, setClosetOpen] = useState(false);
   /** When set, the next tap MOVES this tag instead of adding one. */
   const [moving, setMoving] = useState<{ photoId: string; index: number } | null>(null);
 
@@ -99,7 +107,9 @@ export default function TagPieces() {
   /** The draft's bare tags, dressed with names and prices for display. */
   const placed = (photo: DraftPhoto): PlacedTag[] =>
     photo.tags.map((tag) => {
-      const listing = myListings.find((l) => l.id === tag.listingId);
+      const listing =
+        myListings.find((l) => l.id === tag.listingId) ??
+        rentedListings.find((l) => l.id === tag.listingId);
       return {
         listingId: tag.listingId,
         x: tag.x,
@@ -124,21 +134,23 @@ export default function TagPieces() {
       return;
     }
 
-    const spot = { photoId, x, y };
-    setPicking(spot);
+    setPicking({ photoId, x, y });
 
-    // Setting `picking` is what opens ClosetPicker, so the non-iOS path
-    // needs nothing further.
-    if (Platform.OS !== 'ios') return;
+    // No menu outside iOS: straight to her closet.
+    if (Platform.OS !== 'ios') {
+      setClosetOpen(true);
+      return;
+    }
 
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        options: ['Cancel', 'Select from my closet', 'Add something new'],
+        options: ['Cancel', 'Choose from my closet or rentals', 'Add something new'],
         cancelButtonIndex: 0,
         title: 'Tag something here',
       },
       (choice) => {
         if (choice === 0) setPicking(null);
+        if (choice === 1) setClosetOpen(true);
         if (choice === 2) {
           router.push({ pathname: '/new-post/quick-add', params: { photoId } });
         }
@@ -227,15 +239,20 @@ export default function TagPieces() {
       </View>
 
       <ClosetPicker
-        visible={picking !== null && moving === null}
+        visible={closetOpen && picking !== null}
         listings={myListings}
+        rented={rentedListings}
         takenIds={photos.find((p) => p.id === picking?.photoId)?.tags.map((t) => t.listingId) ?? []}
         onPick={(listing: Listing) => {
           if (!picking) return;
           draft.addTag(picking.photoId, { listingId: listing.id, x: picking.x, y: picking.y });
           setPicking(null);
+          setClosetOpen(false);
         }}
-        onClose={() => setPicking(null)}
+        onClose={() => {
+          setPicking(null);
+          setClosetOpen(false);
+        }}
       />
     </Screen>
   );

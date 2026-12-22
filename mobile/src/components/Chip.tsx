@@ -8,29 +8,44 @@
  * turned these into tall pills before.
  */
 
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fonts, color, controls, radius, spacing, type } from '@loane/shared';
 
 interface Props {
   label: string;
   active?: boolean;
   onPress: () => void;
+  /**
+   * A colour dot before the label, for garment colours. One colour, or
+   * two for a print, which shows as halves. Values come from
+   * `color.swatch`.
+   */
+  swatch?: readonly string[];
 }
 
-export function Chip({ label, active = false, onPress }: Props) {
+export function Chip({ label, active = false, onPress, swatch }: Props) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[styles.chip, active && styles.chipActive]}
+      style={[styles.chip, swatch && styles.withSwatch, active && styles.chipActive]}
     >
+      {swatch ? (
+        <View style={styles.swatch}>
+          {swatch.map((fill, i) => (
+            <View key={i} style={[styles.swatchPart, { backgroundColor: fill }]} />
+          ))}
+        </View>
+      ) : null}
       <Text style={[styles.text, active && styles.textActive]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
   );
 }
+
+const SWATCH = 14;
 
 const styles = StyleSheet.create({
   chip: {
@@ -41,14 +56,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: color.border.default,
+    borderColor: color.border.strong,
     borderRadius: radius.pill,
+    backgroundColor: color.surface.raised,
     paddingHorizontal: spacing.md,
   },
+  withSwatch: { flexDirection: 'row', gap: spacing.xs, paddingLeft: spacing.sm },
+  swatch: {
+    width: SWATCH,
+    height: SWATCH,
+    borderRadius: SWATCH / 2,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.swatchRing,
+  },
+  swatchPart: { flex: 1 },
   chipActive: {
-    backgroundColor: color.role.shared.background,
-    borderColor: color.role.shared.border,
+    backgroundColor: color.accent.background,
+    borderColor: color.accent.background,
   },
   text: { fontFamily: fonts.body, fontSize: type.bodySmall.size, color: color.text.primary },
-  textActive: { color: color.role.shared.label },
+  textActive: { color: color.accent.label },
 });

@@ -72,6 +72,64 @@ export type ShoeSize = (typeof SHOE_SIZES)[number];
 // Categories
 // ---------------------------------------------------------------------------
 
+/**
+ * The colours a piece can be tagged with, main colour first.
+ *
+ * Plain names a student would say out loud, not a paint chart. Garnet is
+ * here because it is half of what South Carolina wears to every game.
+ * "print" stands in for anything patterned, because the rule that
+ * matters about prints is about prints, not about their colours.
+ *
+ * Swatches live in tokens.ts as `color.swatch`, like every raw colour.
+ */
+export const COLOR_NAMES = [
+  'black',
+  'white',
+  'cream',
+  'tan',
+  'brown',
+  'grey',
+  'denim',
+  'navy',
+  'blue',
+  'green',
+  'yellow',
+  'orange',
+  'red',
+  'garnet',
+  'pink',
+  'purple',
+  'gold',
+  'silver',
+  'print',
+] as const;
+export type ColorName = (typeof COLOR_NAMES)[number];
+
+export const COLOR_LABELS: Record<ColorName, string> = {
+  black: 'Black',
+  white: 'White',
+  cream: 'Cream',
+  tan: 'Tan',
+  brown: 'Brown',
+  grey: 'Grey',
+  denim: 'Denim',
+  navy: 'Navy',
+  blue: 'Blue',
+  green: 'Green',
+  yellow: 'Yellow',
+  orange: 'Orange',
+  red: 'Red',
+  garnet: 'Garnet',
+  pink: 'Pink',
+  purple: 'Purple',
+  gold: 'Gold',
+  silver: 'Silver',
+  print: 'Print',
+};
+
+/** Most pieces are one or two colours; three covers a print's base. */
+export const MAX_COLORS = 3;
+
 export const CATEGORIES = [
   'dresses',
   'tops',
@@ -122,14 +180,14 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number];
 export const CONDITIONS = ['new_with_tags', 'like_new', 'good', 'well_loved'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
-/** The only two rental durations we support at MVP. */
 /**
- * How long a piece can go out for.
+ * How long a piece can go out for: 3 or 7 days.
  *
- * One day was added for the overnight case — a date function, one party —
- * which is most of what a campus actually rents for.
+ * The app and the server both read this list, so a length missing here
+ * can neither be picked nor requested. One day was offered for a while
+ * and removed on 2026-12-22; see docs/decisions.md.
  */
-export const RENTAL_DURATIONS = [1, 3, 7] as const;
+export const RENTAL_DURATIONS = [3, 7] as const;
 export type RentalDuration = (typeof RENTAL_DURATIONS)[number];
 
 // ---------------------------------------------------------------------------
@@ -155,6 +213,15 @@ export const BOOKING_STATUSES = [
   'disputed',
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+/**
+ * The rental stages that mean she actually had the piece in her hands,
+ * so she may tag it in a look of her own. Not 'confirmed' (she has not
+ * picked it up), not 'requested', 'declined' or 'cancelled' (she never
+ * had it), and not 'disputed' (a look should not land in the middle of
+ * a damage claim). Used by createPost and the tag picker alike.
+ */
+export const TAGGABLE_RENTAL_STATUSES = ['with_renter', 'returned', 'completed'] as const;
 
 /**
  * Which statuses block a date range on the availability calendar.
@@ -463,6 +530,17 @@ export const EVENT_TYPES = [
   'save',
   'unsave',
   'tagged_item_tap',
+  /**
+   * Tapped a piece in "Similar pieces" on a listing. Tells us whether
+   * the row turns a dead end into a second look.
+   */
+  'similar_piece_tap',
+  /**
+   * Tapped a piece in "Wear it with". meta.source says whether it came
+   * from a real look ('look') or the styling rules ('rules') — which is
+   * how we learn whether looks beat the formula.
+   */
+  'wear_it_with_tap',
   // --- AI try-on ---
   'tryon_open',
   /**
@@ -801,8 +879,7 @@ export const TRYON_COMING_SOON: Category[] = ['shoes'];
 export const TRYON_FREE_LIFETIME = 5;
 
 /** What she is told when she runs out, until credits exist. */
-export const TRYON_LIMIT_MESSAGE =
-  "You've used your 5 free try-ons, more coming soon";
+export const TRYON_LIMIT_MESSAGE = "You've used your 5 free try-ons, more coming soon";
 
 // ---------------------------------------------------------------------------
 // AI Try-On — OFF FOR v1

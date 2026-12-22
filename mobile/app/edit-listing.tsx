@@ -18,7 +18,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { color, spacing } from '@loane/shared';
+import { color, isColorName, spacing } from '@loane/shared';
 import { Button } from '../src/components/Button';
 import { EmptyState } from '../src/components/EmptyState';
 import { Header } from '../src/components/Header';
@@ -61,8 +61,8 @@ export default function EditListing() {
       shoeSize: listing.shoeSize,
       condition: listing.condition,
       occasions: listing.occasions,
+      colorNames: listing.colorNames.filter(isColorName),
       intent: listing.intent,
-      oneDay: centsToInput(listing.pricing.oneDayCents),
       threeDay: centsToInput(listing.pricing.threeDayCents),
       sevenDay: centsToInput(listing.pricing.sevenDayCents),
       cleaningFee: centsToInput(listing.cleaningFeeCents),

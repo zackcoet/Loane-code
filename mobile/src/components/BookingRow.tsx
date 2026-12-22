@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   thumb: {
     width: 52,
     height: 64,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     overflow: 'hidden',
     backgroundColor: color.surface.muted,
   },

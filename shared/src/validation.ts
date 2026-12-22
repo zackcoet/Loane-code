@@ -1,12 +1,15 @@
 import {
   CATEGORIES,
+  COLOR_NAMES,
   LIMITS,
+  MAX_COLORS,
   OCCASIONS,
   RENTAL_DURATIONS,
   RESERVED_USERNAMES,
   SIZES,
   TRYON_CATEGORY_MAP,
   type Category,
+  type ColorName,
   type Occasion,
   type RentalDuration,
   type Size,
@@ -81,7 +84,10 @@ export function normalizeEmail(raw: string): string {
 export function emailDomain(raw: string): string | null {
   const at = raw.lastIndexOf('@');
   if (at === -1 || at === raw.length - 1) return null;
-  return raw.slice(at + 1).trim().toLowerCase();
+  return raw
+    .slice(at + 1)
+    .trim()
+    .toLowerCase();
 }
 
 /**
@@ -178,6 +184,10 @@ export function isSize(value: string): value is Size {
   return (SIZES as readonly string[]).includes(value);
 }
 
+export function isColorName(value: string): value is ColorName {
+  return (COLOR_NAMES as readonly string[]).includes(value);
+}
+
 export function isOccasion(value: string): value is Occasion {
   return (OCCASIONS as readonly string[]).includes(value);
 }
@@ -237,8 +247,9 @@ export interface ListingDraft {
   shoeSize: string | null;
   condition: string | null;
   occasions: Occasion[];
+  /** Optional: older listings have none. Main colour first. */
+  colorNames?: string[];
   intent: 'rent' | 'sell' | 'both' | null;
-  oneDayCents: Cents | null;
   threeDayCents: Cents | null;
   sevenDayCents: Cents | null;
   salePriceCents: Cents | null;
@@ -284,6 +295,12 @@ export function validateListingDraft(draft: ListingDraft): ValidationResult {
     return fail('Pick at least one occasion so people can find it.');
   }
   if (draft.occasions.some((o) => !isOccasion(o))) return fail('Pick valid occasions.');
+  if (draft.colorNames) {
+    if (draft.colorNames.length > MAX_COLORS) return fail(`Pick up to ${MAX_COLORS} colours.`);
+    if (draft.colorNames.some((c) => !isColorName(c))) {
+      return fail('Pick valid colours.');
+    }
+  }
 
   if (!draft.intent) return fail('Choose whether this is for rent, for sale, or both.');
 
@@ -291,10 +308,6 @@ export function validateListingDraft(draft: ListingDraft): ValidationResult {
   const sellable = draft.intent === 'sell' || draft.intent === 'both';
 
   if (rentable) {
-    if (draft.oneDayCents == null) return fail('Set a 1-day price.');
-    const one = validatePriceCents(draft.oneDayCents, '1-day price');
-    if (!one.ok) return one;
-
     if (draft.threeDayCents == null) return fail('Set a 3-day price.');
     const three = validatePriceCents(draft.threeDayCents, '3-day price');
     if (!three.ok) return three;
@@ -303,12 +316,9 @@ export function validateListingDraft(draft: ListingDraft): ValidationResult {
     const seven = validatePriceCents(draft.sevenDayCents, '7-day price');
     if (!seven.ok) return seven;
 
-    // None of these are hard rules of the world, but a longer rental
-    // priced below a shorter one is almost always a typo, and it would
-    // quietly cost her money on every booking.
-    if (draft.threeDayCents < draft.oneDayCents) {
-      return fail('The 3-day price is lower than the 1-day price. Is that right?');
-    }
+    // Not a hard rule of the world, but a longer rental priced below a
+    // shorter one is almost always a typo, and it would quietly cost her
+    // money on every booking.
     if (draft.sevenDayCents < draft.threeDayCents) {
       return fail('The 7-day price is lower than the 3-day price. Is that right?');
     }
@@ -359,7 +369,8 @@ export function validateDateRange(range: DateRange, today: string): ValidationRe
     return fail('Pick valid dates.');
   }
   if (range.startDate < today) return fail('Pick a start date in the future.');
-  if (range.endDate <= range.startDate) return fail('The return date must be after the start date.');
+  if (range.endDate <= range.startDate)
+    return fail('The return date must be after the start date.');
 
   const days = daysBetween(range.startDate, range.endDate);
   if (!isRentalDuration(days)) {

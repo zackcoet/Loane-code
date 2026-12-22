@@ -105,9 +105,15 @@ export function PostDraftProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  /** After a crop: same photo, same tags, new file. */
+  /**
+   * After an edit: same photo slot, new file, and NO tags.
+   *
+   * Tags are fractions of the photo. A crop or a rotation moves the
+   * picture under them, so keeping them would leave each one pointing at
+   * the wrong garment. Arrange warns her before it gets here.
+   */
   const replacePhoto = useCallback((id: string, picked: PickedPhoto) => {
-    setPhotos((current) => current.map((p) => (p.id === id ? { ...p, picked } : p)));
+    setPhotos((current) => current.map((p) => (p.id === id ? { ...p, picked, tags: [] } : p)));
   }, []);
 
   const addTag = useCallback((photoId: string, tag: DraftTag) => {

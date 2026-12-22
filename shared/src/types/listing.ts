@@ -87,8 +87,6 @@ export interface Listing extends BaseDoc, CampusScoped {
 
   /** Set when intent is "rent" or "both". */
   pricing: {
-    /** Overnight — a date function, one party. The common campus case. */
-    oneDayCents: Cents | null;
     threeDayCents: Cents | null;
     sevenDayCents: Cents | null;
   };

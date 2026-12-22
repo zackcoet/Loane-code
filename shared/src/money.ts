@@ -157,14 +157,13 @@ export function calculateFees(input: FeeInput): FeeBreakdown {
  * The price for a given rental length.
  *
  * One place, because `days === 7 ? seven : three` was written in two
- * files and both would have quietly charged a one-day rental the
- * three-day price the moment that option existed.
+ * files and both quietly charge the three-day price for any length they
+ * do not know about. An unsupported length has no price: null.
  */
 export function priceForDuration(
-  pricing: { oneDayCents: Cents | null; threeDayCents: Cents | null; sevenDayCents: Cents | null },
+  pricing: { threeDayCents: Cents | null; sevenDayCents: Cents | null },
   days: number,
 ): Cents | null {
-  if (days === 1) return pricing.oneDayCents;
   if (days === 7) return pricing.sevenDayCents;
   if (days === 3) return pricing.threeDayCents;
   return null;
@@ -195,10 +194,7 @@ export interface RefundBreakdown {
  * pickup: before pickup there is no money to split, only a hold to release.
  */
 export function calculateRefund(params: {
-  amounts: Pick<
-    FeeBreakdown,
-    'baseCents' | 'platformFeeCents' | 'renterTotalCents'
-  >;
+  amounts: Pick<FeeBreakdown, 'baseCents' | 'platformFeeCents' | 'renterTotalCents'>;
   /** First day of the rental. Null for a purchase. */
   startDate: Date | null;
   cancelledBy: 'renter' | 'lender' | 'system';
@@ -219,9 +215,7 @@ export function calculateRefund(params: {
     };
   }
 
-  const full = (
-    reason: RefundBreakdown['reason'],
-  ): RefundBreakdown => ({
+  const full = (reason: RefundBreakdown['reason']): RefundBreakdown => ({
     refundCents: amounts.renterTotalCents,
     lenderKeepsCents: 0,
     platformKeepsCents: 0,
@@ -239,10 +233,7 @@ export function calculateRefund(params: {
 
   // Late. The lender keeps her share of the RENTAL only; the Loane fee goes
   // back because we never keep a cut of a rental that did not happen.
-  const lenderKeepsCents = applyBps(
-    amounts.baseCents,
-    LATE_CANCEL_LENDER_SHARE_BPS,
-  );
+  const lenderKeepsCents = applyBps(amounts.baseCents, LATE_CANCEL_LENDER_SHARE_BPS);
   return {
     refundCents: amounts.renterTotalCents - lenderKeepsCents,
     lenderKeepsCents,

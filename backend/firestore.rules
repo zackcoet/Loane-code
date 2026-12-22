@@ -395,6 +395,9 @@ service cloud.firestore {
           && draft().occasions is list
           && draft().occasions.size() >= 1
           && draft().occasions.size() <= 8
+          // Optional; older listings predate it. Mirrors MAX_COLORS.
+          && (!('colorNames' in draft())
+              || (draft().colorNames is list && draft().colorNames.size() <= 3))
           && draft().intent in ['rent', 'sell', 'both']
           && draft().photos is list
           && draft().photos.size() >= 1
@@ -678,7 +681,8 @@ service cloud.firestore {
           'post_view', 'post_like', 'post_unlike', 'post_save', 'post_unsave',
           'post_create', 'post_edit', 'post_delete',
           'listing_view', 'listing_create', 'listing_edit', 'listing_remove',
-          'save', 'unsave', 'tagged_item_tap',
+          'save', 'unsave', 'tagged_item_tap', 'similar_piece_tap',
+          'wear_it_with_tap',
           'profile_view', 'closet_view', 'follow', 'unfollow',
           'search', 'filter_used',
           'rental_requested', 'rental_confirmed', 'rental_declined',

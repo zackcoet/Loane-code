@@ -81,14 +81,14 @@ export function useProfileChecklist() {
         label: 'Find your friends',
         hint: 'See who from your campus is already on Loane.',
         done: Boolean(settings?.profileChecklist?.foundFriendsAt),
-        href: '/contacts',
+        href: '/find-friends',
       },
       {
         key: 'follow',
         label: `Follow ${FOLLOW_GOAL} closets`,
         hint: 'Your feed fills up with what they post.',
         done: (profile?.stats.followingCount ?? 0) >= FOLLOW_GOAL,
-        href: '/(tabs)/discover',
+        href: '/find-friends',
       },
     ];
   }, [profile, settings]);

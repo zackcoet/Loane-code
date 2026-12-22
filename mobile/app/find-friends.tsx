@@ -1,31 +1,70 @@
 /**
- * Find Friends.
+ * Find Friends — the one place to find people to follow.
  *
- * Search by name or @username across her campus, plus the closets she
- * is already connected to so the screen is not blank before she types.
+ * Search by name, first or last name, or @username, with typos forgiven
+ * (shared/src/peopleSearch.ts). Before she types: a door to match her
+ * contacts, suggested closets on her campus (ranked by mutual follows,
+ * server side), then the closets she is already connected to. Every row
+ * has its own Follow button so she can follow three people without
+ * leaving the screen, which is what the setup checklist asks of her.
  *
- * NO CONTACTS IMPORT. It is the obvious next feature and it does not
- * work for us yet: Loane accounts are keyed to a school email address,
- * and an iPhone address book is full of phone numbers. Matching one to
- * the other means storing something derived from her friends' numbers,
- * which is other people's personal data collected without their say.
- * See docs/roadmap.md for what it would actually take.
+ * Contacts matching itself lives on /contacts, because that screen has
+ * to explain what leaves her phone BEFORE iOS asks for permission.
+ *
+ * "Find Friends" because it is what Instagram, TikTok and Snapchat call
+ * this, and friends is warmer than people. It used to be two menu rows,
+ * Find Friends and Find People, and nobody could tell them apart.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { fonts, color, controls, radius, spacing, type, type UserSummary } from '@loane/shared';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import {
+  fonts,
+  color,
+  controls,
+  radius,
+  searchPeople,
+  spacing,
+  type,
+  type UserSummary,
+} from '@loane/shared';
 import { Avatar } from '../src/components/Avatar';
+import { Button } from '../src/components/Button';
 import { EmptyState } from '../src/components/EmptyState';
 import { Header } from '../src/components/Header';
 import { Icon } from '../src/components/Icon';
 import { Screen } from '../src/components/Screen';
 import { Text } from '../src/components/Text';
 import { useAuth } from '../src/auth/AuthProvider';
-import { useStudentSearch, useSuggestedRecipients } from '../src/hooks/useFollowing';
+import { followUser, unfollowUser } from '../src/firebase/callables';
+import { callableErrorMessage } from '../src/firebase/errors';
+import {
+  useFollowingUids,
+  useStudentSearch,
+  useSuggestedRecipients,
+} from '../src/hooks/useFollowing';
+import { useSuggestedClosets } from '../src/hooks/useSuggestedClosets';
 import { useHiddenUids } from '../src/hooks/useBlocks';
 import { useProfileChecklist } from '../src/hooks/useProfileChecklist';
+
+/** A row on this screen: a student, plus an optional line under her name. */
+interface PersonItem extends UserSummary {
+  note?: string;
+}
+
+interface Section {
+  title?: string;
+  data: PersonItem[];
+}
 
 export default function FindFriends() {
   const router = useRouter();
@@ -33,7 +72,9 @@ export default function FindFriends() {
   const [term, setTerm] = useState('');
   const { results, searching } = useStudentSearch(term);
   const { people: known, loading: loadingKnown } = useSuggestedRecipients();
+  const { closets: suggested, loading: loadingSuggested } = useSuggestedClosets(20);
   const hidden = useHiddenUids();
+  const follow = useFollowState();
 
   // "Find your friends" on her profile checklist is the one item with
   // nothing to measure — there is no field that means "she looked".
@@ -46,19 +87,36 @@ export default function FindFriends() {
 
   const typing = term.trim().length >= 2;
 
-  const rows = useMemo(() => {
-    const q = term.trim().toLowerCase().replace(/^@/, '');
-    if (!typing) return known.filter((p) => !hidden.has(p.uid));
-    // Her own people first — a name she half-remembers is usually
-    // somebody she already knows — then everyone else on campus.
-    const mine = known.filter(
-      (p) => p.username.toLowerCase().includes(q) || p.displayName.toLowerCase().includes(q),
-    );
-    const seen = new Set(mine.map((p) => p.uid));
-    return [...mine, ...results.filter((r) => !seen.has(r.uid))].filter(
-      (p) => !hidden.has(p.uid) && p.uid !== profile?.uid,
-    );
-  }, [known, results, term, typing, hidden, profile]);
+  const sections = useMemo<Section[]>(() => {
+    const visible = (p: UserSummary) => !hidden.has(p.uid) && p.uid !== profile?.uid;
+
+    if (typing) {
+      // Her own people first — a name she half-remembers is usually
+      // somebody she already knows — then everyone else on campus.
+      const mine = searchPeople(term, known);
+      const seen = new Set(mine.map((p) => p.uid));
+      const data = [...mine, ...results.filter((r) => !seen.has(r.uid))].filter(visible);
+      return data.length > 0 ? [{ data }] : [];
+    }
+
+    const out: Section[] = [];
+    const ideas: PersonItem[] = suggested.filter(visible).map((c) => ({
+      ...c,
+      note:
+        c.mutualCount > 0
+          ? `${c.mutualCount} mutual${c.mutualCount === 1 ? '' : 's'}`
+          : `@${c.username}`,
+    }));
+    if (ideas.length > 0) out.push({ title: 'Suggested on your campus', data: ideas });
+
+    // Not again if she already saw them in the suggestions above.
+    const shown = new Set(ideas.map((p) => p.uid));
+    const mine = known.filter((p) => visible(p) && !shown.has(p.uid));
+    if (mine.length > 0) out.push({ title: 'Closets you know', data: mine });
+    return out;
+  }, [known, results, suggested, term, typing, hidden, profile]);
+
+  const loading = !typing && (loadingKnown || loadingSuggested);
 
   return (
     <Screen flush>
@@ -87,38 +145,67 @@ export default function FindFriends() {
         ) : null}
       </View>
 
-      {!typing && loadingKnown ? (
+      {typing ? null : (
+        <Pressable
+          onPress={() => router.push('/contacts')}
+          accessibilityRole="button"
+          accessibilityLabel="Find friends from your contacts"
+          style={({ pressed }) => [styles.contactsRow, pressed && styles.pressed]}
+        >
+          <View style={styles.contactsIcon}>
+            <Icon name="people-outline" size={20} tint={color.icon.default} />
+          </View>
+          <View style={styles.personText}>
+            <Text variant="bodySmall" style={styles.strong}>
+              Find friends from your contacts
+            </Text>
+            <Text variant="caption" tone="muted" uppercase={false}>
+              See who's already on Loane. We never save your contacts.
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size={18} tint={color.icon.muted} />
+        </Pressable>
+      )}
+
+      {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={color.icon.default} />
         </View>
-      ) : rows.length === 0 ? (
+      ) : sections.length === 0 ? (
         <EmptyState
           title={typing ? 'Nobody by that name' : 'Nobody here yet'}
           body={
             typing
               ? searching
                 ? 'Still looking…'
-                : 'Try her exact @username. Search matches the start of a handle.'
+                : 'Check the spelling, or try her first or last name.'
               : 'Search for someone, or invite your friends and they will show up here.'
           }
           actionLabel={typing ? undefined : 'Invite friends'}
           onAction={typing ? undefined : () => router.push('/invite-friends')}
         />
       ) : (
-        <FlatList
-          data={rows}
+        <SectionList
+          sections={sections}
           keyExtractor={(p) => p.uid}
           keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          stickySectionHeadersEnabled={false}
           contentContainerStyle={styles.list}
-          ListHeaderComponent={
-            typing ? undefined : (
+          renderSectionHeader={({ section }) =>
+            section.title ? (
               <Text variant="label" tone="muted" style={styles.sectionLabel}>
-                Closets you know
+                {section.title}
               </Text>
-            )
+            ) : null
           }
           renderItem={({ item }) => (
-            <PersonRow person={item} onPress={() => router.push(`/u/${item.username}`)} />
+            <PersonRow
+              person={item}
+              following={follow.isFollowing(item.uid)}
+              onToggleFollow={() => void follow.toggle(item.uid)}
+              onPress={() => router.push(`/u/${item.username}`)}
+            />
           )}
         />
       )}
@@ -126,25 +213,88 @@ export default function FindFriends() {
   );
 }
 
-function PersonRow({ person, onPress }: { person: UserSummary; onPress: () => void }) {
+/**
+ * Who she follows, live from Firestore, with her taps applied on top.
+ *
+ * The follow row is written by a Cloud Function, so the snapshot lags
+ * a tap by a round trip. Showing "Following" the instant she taps, and
+ * dropping the override once the server agrees (or the call fails),
+ * keeps the button from flickering back.
+ */
+function useFollowState() {
+  const { uids } = useFollowingUids();
+  const [pending, setPending] = useState<Map<string, boolean>>(new Map());
+
+  const isFollowing = useCallback(
+    (uid: string) => pending.get(uid) ?? uids.has(uid),
+    [pending, uids],
+  );
+
+  const settle = useCallback((uid: string) => {
+    setPending((current) => {
+      const next = new Map(current);
+      next.delete(uid);
+      return next;
+    });
+  }, []);
+
+  const toggle = useCallback(
+    async (uid: string) => {
+      const want = !isFollowing(uid);
+      setPending((current) => new Map(current).set(uid, want));
+      try {
+        await (want ? followUser({ uid }) : unfollowUser({ uid }));
+      } catch (error) {
+        Alert.alert(
+          callableErrorMessage(error, want ? 'Could not follow right now.' : 'Could not unfollow.'),
+        );
+      } finally {
+        settle(uid);
+      }
+    },
+    [isFollowing, settle],
+  );
+
+  return { isFollowing, toggle };
+}
+
+function PersonRow({
+  person,
+  following,
+  onToggleFollow,
+  onPress,
+}: {
+  person: PersonItem;
+  following: boolean;
+  onToggleFollow: () => void;
+  onPress: () => void;
+}) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Open @${person.username}'s closet`}
-      style={({ pressed }) => [styles.person, pressed && styles.pressed]}
-    >
-      <Avatar url={person.photoUrl} name={person.displayName} size={44} />
-      <View style={styles.personText}>
-        <Text variant="bodySmall" style={styles.strong} numberOfLines={1}>
-          {person.displayName}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          @{person.username}
-        </Text>
-      </View>
-      <Icon name="chevron-forward" size={18} tint={color.icon.muted} />
-    </Pressable>
+    <View style={styles.person}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Open @${person.username}'s closet`}
+        style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
+      >
+        <Avatar url={person.photoUrl} name={person.displayName} size={44} />
+        <View style={styles.personText}>
+          <Text variant="bodySmall" style={styles.strong} numberOfLines={1}>
+            {person.displayName}
+          </Text>
+          <Text variant="caption" tone="muted" numberOfLines={1} uppercase={false}>
+            {person.note ?? `@${person.username}`}
+          </Text>
+        </View>
+      </Pressable>
+      {/* Dark when it is an invitation, outline once it is done. */}
+      <Button
+        label={following ? 'Following' : 'Follow'}
+        variant={following ? 'outline' : 'dark'}
+        onPress={onToggleFollow}
+        style={styles.followButton}
+      />
+    </View>
   );
 }
 
@@ -166,15 +316,35 @@ const styles = StyleSheet.create({
     fontSize: type.bodySmall.size,
     color: color.text.primary,
   },
+  contactsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: controls.minTapTarget,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.border.default,
+  },
+  contactsIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.surface.muted,
+  },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: spacing.md, paddingBottom: spacing.xxl },
-  sectionLabel: { paddingVertical: spacing.sm },
+  sectionLabel: { paddingTop: spacing.md, paddingBottom: spacing.sm },
   person: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.sm,
   },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  followButton: { height: controls.minTapTarget, paddingHorizontal: spacing.md, minWidth: 112 },
   pressed: { opacity: 0.6 },
   personText: { flex: 1 },
   strong: { fontWeight: '600' },

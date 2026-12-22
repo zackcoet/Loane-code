@@ -54,7 +54,7 @@ export default function MyListings() {
 
   return (
     <Screen flush>
-      <Header title="My Listings" onBack={() => router.back()} />
+      <Header title="My Closet" onBack={() => router.back()} />
 
       {loading ? (
         <View style={styles.loading}>

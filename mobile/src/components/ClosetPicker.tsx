@@ -2,12 +2,13 @@
  * "Which piece is this?" — the sheet that opens after she taps a spot on
  * a photo.
  *
- * Only her own active listings appear. That is the launch rule, and the
- * server enforces it too; this just means she never sees an option that
- * would be refused. See docs/post-tagging.md.
+ * Two groups: her own active listings, then pieces she has rented and
+ * actually had (see useRentedListings). Those are exactly what the
+ * server accepts, so she never sees an option that would be refused.
+ * See docs/post-tagging.md.
  */
 
-import { FlatList, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Modal, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { color, controls, formatCentsShort, spacing, type Listing } from '@loane/shared';
 import { EmptyState } from './EmptyState';
 import { Header } from './Header';
@@ -16,35 +17,49 @@ import { Text } from './Text';
 interface Props {
   visible: boolean;
   listings: Listing[];
+  /** Pieces she rented and had. Tagging one credits the owner's closet. */
+  rented?: Listing[];
   /** Already tagged on this photo, so they are not offered twice. */
   takenIds: string[];
   onPick: (listing: Listing) => void;
   onClose: () => void;
 }
 
-export function ClosetPicker({ visible, listings, takenIds, onPick, onClose }: Props) {
-  const available = listings.filter((l) => !takenIds.includes(l.id));
+export function ClosetPicker({ visible, listings, rented = [], takenIds, onPick, onClose }: Props) {
+  const mine = listings.filter((l) => !takenIds.includes(l.id));
+  const borrowed = rented.filter((l) => !takenIds.includes(l.id));
+  const sections = [
+    { title: 'My closet', data: mine },
+    { title: "Pieces you've rented", data: borrowed },
+  ].filter((section) => section.data.length > 0);
+  const nothingAtAll = listings.length === 0 && rented.length === 0;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.sheet}>
         <Header title="Tag something" onBack={onClose} />
 
-        {available.length === 0 ? (
+        {sections.length === 0 ? (
           <EmptyState
-            title={listings.length === 0 ? 'Nothing in your closet yet' : 'All tagged'}
+            title={nothingAtAll ? 'Nothing to tag yet' : 'All tagged'}
             body={
-              listings.length === 0
-                ? 'Add something to your closet and you can tag it in your looks.'
-                : 'Everything in your closet is already tagged on this photo.'
+              nothingAtAll
+                ? 'Add something to your closet, or rent a piece, and you can tag it in your looks.'
+                : 'Everything you can tag is already on this photo.'
             }
           />
         ) : (
-          <FlatList
-            data={available}
+          <SectionList
+            sections={sections}
             keyExtractor={(listing) => listing.id}
             contentContainerStyle={styles.list}
-            renderItem={({ item }) => (
+            stickySectionHeadersEnabled={false}
+            renderSectionHeader={({ section }) => (
+              <Text variant="label" tone="muted" style={styles.sectionLabel}>
+                {section.title}
+              </Text>
+            )}
+            renderItem={({ item, section }) => (
               <Pressable
                 onPress={() => onPick(item)}
                 accessibilityRole="button"
@@ -65,6 +80,11 @@ export function ClosetPicker({ visible, listings, takenIds, onPick, onClose }: P
                         ? `${formatCentsShort(item.salePriceCents)} to own`
                         : '-'}
                   </Text>
+                  {section.title !== 'My closet' ? (
+                    <Text variant="caption" tone="muted" uppercase={false} numberOfLines={1}>
+                      Rented from @{item.owner.username}
+                    </Text>
+                  ) : null}
                 </View>
               </Pressable>
             )}
@@ -78,6 +98,7 @@ export function ClosetPicker({ visible, listings, takenIds, onPick, onClose }: P
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: color.surface.page },
   list: { padding: spacing.md },
+  sectionLabel: { paddingTop: spacing.md, paddingBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -132,8 +132,7 @@ export default function Settings() {
         ]
       : []),
     { label: 'Change Password', href: '/change-password' },
-    { label: 'Safety', href: '/safety' },
-    { label: 'Help & Support', href: '/help' },
+    { label: 'Help & Safety', href: '/help' },
     { label: 'Terms & Conditions', onPress: () => setLegalOpen('terms') },
     { label: 'Privacy Policy', onPress: () => setLegalOpen('privacy') },
   ];

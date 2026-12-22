@@ -24,6 +24,9 @@ import {
   LIMITS,
   OCCASIONS,
   OCCASION_LABELS,
+  COLOR_LABELS,
+  COLOR_NAMES,
+  MAX_COLORS,
   SHOE_SIZES,
   SIZES,
   color,
@@ -51,6 +54,7 @@ import { useKeyboardPadding } from '../hooks/useKeyboardPadding';
 import { MakeTryOnReady } from './MakeTryOnReady';
 import { useTryOnEnabled } from '../hooks/useTryOn';
 import { pickPhoto } from '../lib/photo';
+import { usePhotoEditor } from '../lib/photoEditor';
 
 const CONDITION_LABELS: Record<Condition, string> = {
   new_with_tags: 'New with tags',
@@ -75,8 +79,19 @@ interface Props {
 }
 
 export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
-  const { form, set, toggleOccasion, addPhoto, removePhoto, cropPhoto, makeCover, error, saving } =
-    controller;
+  const {
+    form,
+    set,
+    toggleOccasion,
+    toggleColor,
+    addPhoto,
+    removePhoto,
+    replacePhoto,
+    makeCover,
+    error,
+    saving,
+  } = controller;
+  const openEditor = usePhotoEditor();
   const keyboardPadding = useKeyboardPadding();
   const [makingTryOnReady, setMakingTryOnReady] = useState(false);
 
@@ -86,13 +101,17 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
   const needsSize = form.category != null && !UNSIZED.includes(form.category);
   // Try-on is off for v1: no flat-photo step, nothing to explain.
   const tryOnOn = useTryOnEnabled();
-  const tryOnEligible =
-    form.category != null && form.category in TRYON_CATEGORY_MAP;
+  const tryOnEligible = form.category != null && form.category in TRYON_CATEGORY_MAP;
 
   const onAddPhoto = () => {
     const run = async (source: 'camera' | 'library') => {
       const picked = await pickPhoto(source, 'free');
-      if (picked) addPhoto(picked);
+      if (!picked) return;
+      // Straight into the editor, the way Instagram does it: she can
+      // crop before the photo is ever in the grid. Cancel there still
+      // adds the photo as it was taken; she chose it, after all.
+      const edited = await openEditor(picked);
+      addPhoto(edited ?? picked);
     };
     if (Platform.OS === 'ios') {
       ActionSheetIOS.showActionSheetWithOptions(
@@ -109,6 +128,21 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
         { text: 'Cancel', style: 'cancel' },
       ]);
     }
+  };
+
+  /** Re-open the editor on a photo already in the grid. */
+  const onEditPhoto = async (index: number) => {
+    const target = form.photos[index];
+    if (!target) return;
+    if (target.kind !== 'local') {
+      Alert.alert(
+        'This photo is already saved',
+        'To crop it, remove it and add it again from your camera roll.',
+      );
+      return;
+    }
+    const edited = await openEditor(target.picked);
+    if (edited) replacePhoto(index, edited);
   };
 
   return (
@@ -153,7 +187,7 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
         onAdd={onAddPhoto}
         onRemove={removePhoto}
         onMakeCover={makeCover}
-        onCrop={(index) => void cropPhoto(index)}
+        onEdit={(index) => void onEditPhoto(index)}
       />
 
       {/*
@@ -328,18 +362,36 @@ export function ListingForm({ controller, submitLabel, onSubmit }: Props) {
         ))}
       </View>
 
+      {/*
+        Feeds "Wear it with" on the item page: colour is half of whether
+        two pieces go together. Optional — a piece with no colours still
+        gets suggestions, matched on occasion alone.
+      */}
+      <Text variant="label" style={styles.section}>
+        Colours
+      </Text>
+      <Text variant="bodySmall" tone="muted" style={styles.hint}>
+        Up to {MAX_COLORS}, main colour first. Helps us suggest what to wear it with.
+      </Text>
+      <View style={styles.wrapRow}>
+        {COLOR_NAMES.map((name) => {
+          const at = form.colorNames.indexOf(name);
+          return (
+            <Chip
+              key={name}
+              label={at === 0 ? `${COLOR_LABELS[name]} · main` : COLOR_LABELS[name]}
+              swatch={color.swatch[name]}
+              active={at >= 0}
+              onPress={() => toggleColor(name)}
+            />
+          );
+        })}
+      </View>
+
       {rentable ? (
         <View style={styles.section}>
           <Text variant="label">{WORDS.rent} pricing</Text>
           <View style={styles.priceRow}>
-            <Input
-              label="1 day"
-              value={form.oneDay}
-              onChangeText={(v) => set('oneDay', v)}
-              placeholder="$0"
-              keyboardType="decimal-pad"
-              style={styles.priceInput}
-            />
             <Input
               label="3 days"
               value={form.threeDay}

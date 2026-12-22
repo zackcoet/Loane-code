@@ -3,7 +3,12 @@ import { logger } from 'firebase-functions';
 import {
   BLOCKING_BOOKING_STATUSES,
   COLLECTIONS,
+  HANDOFF_PHOTO_COUNT,
   RETURN_DISPUTE_WINDOW_HOURS,
+  campusToday,
+  canRecordReturn,
+  formatShortDate,
+  returnUnlocksOn,
   RETURN_PROBLEMS,
   ids,
   rangesOverlap,
@@ -159,22 +164,39 @@ export const respondToBooking = onCall<
 // ---------------------------------------------------------------------------
 
 /**
- * The lender records dropping the piece off, with a photo.
+ * Exactly HANDOFF_PHOTO_COUNT photos, in slot order: the garment, then
+ * where it was left (shared/src/handoff.ts). Checked here, not trusted
+ * from the app, because these photos are the evidence in a claim.
+ */
+function requireHandoffPhotos(photos: ImageRef[] | undefined, message: string): ImageRef[] {
+  const list = Array.isArray(photos) ? photos : [];
+  const valid = list.filter((p) => p && typeof p.path === 'string' && typeof p.url === 'string');
+  if (valid.length !== HANDOFF_PHOTO_COUNT || list.length !== HANDOFF_PHOTO_COUNT) {
+    throw invalidArgument(message);
+  }
+  return valid;
+}
+
+/**
+ * The lender records dropping the piece off, with two photos: the
+ * garment, and where she left it.
  *
- * The photo is required, and it is the only protection that works without
- * money moving: during beta there is no card on file and no hold, so a
- * before-and-after photo record is all a damage claim would have.
+ * The photos are required, and they are the only protection that works
+ * without money moving: during beta there is no card on file and no
+ * hold, so a before-and-after photo record is all a damage claim would
+ * have.
  */
 export const recordDropoff = onCall<
   { bookingId: string; photos: ImageRef[]; notes?: string },
   Promise<{ ok: true }>
 >({ region: 'us-central1' }, async (request) => {
   const user = await requireActiveUser(request);
-  const { bookingId, photos = [], notes } = request.data ?? {};
+  const { bookingId, notes } = request.data ?? {};
   if (!bookingId) throw invalidArgument('Which rental?');
-  if (photos.length === 0) {
-    throw invalidArgument('Add a photo before you hand it over.');
-  }
+  const photos = requireHandoffPhotos(
+    request.data?.photos,
+    'Add both photos: the garment, and where you left it.',
+  );
 
   await db().runTransaction(async (tx) => {
     const { booking, actor, ref } = await loadBookingFor(bookingId, user.uid, tx);
@@ -262,7 +284,11 @@ export const confirmReturn = onCall<
       assertCanTransition(booking, 'completed', actor);
       tx.update(ref, {
         'handoff.lenderConfirmedReturnAt': now(),
-        ...(photos && photos.length > 0 ? { 'handoff.returnPhotos': photos } : {}),
+        // Added AFTER hers, never over them: her two return photos are
+        // the record of what she left, and his are what he found.
+        ...(photos && photos.length > 0
+          ? { 'handoff.returnPhotos': [...booking.handoff.returnPhotos, ...photos] }
+          : {}),
       });
       // Same helper the sweep uses, so confirming promptly and letting
       // the window lapse leave identical state.
@@ -272,6 +298,23 @@ export const confirmReturn = onCall<
 
     assertCanTransition(booking, 'returned', actor);
 
+    // The renter's return: two photos, and not before the last day of
+    // the rental. A lender who gets it back early can still record it
+    // herself; nobody should be stuck holding a dress for a rule.
+    let returnPhotos = photos;
+    if (actor === 'renter') {
+      const today = campusToday();
+      if (!canRecordReturn(booking.endDate, today)) {
+        throw failed(
+          `Return photos unlock on ${formatShortDate(returnUnlocksOn(booking.endDate!))}, the last day of your rental.`,
+        );
+      }
+      returnPhotos = requireHandoffPhotos(
+        photos,
+        'Add both photos: the garment, and where you left it.',
+      );
+    }
+
     const windowEnds = new Date(Date.now() + RETURN_DISPUTE_WINDOW_HOURS * 3600_000);
 
     tx.update(ref, {
@@ -279,7 +322,7 @@ export const confirmReturn = onCall<
       ...(actor === 'renter'
         ? { 'handoff.renterConfirmedReturnAt': now() }
         : { 'handoff.lenderConfirmedReturnAt': now() }),
-      ...(photos && photos.length > 0 ? { 'handoff.returnPhotos': photos } : {}),
+      ...(returnPhotos && returnPhotos.length > 0 ? { 'handoff.returnPhotos': returnPhotos } : {}),
       disputeWindowEndsAt: Timestamp.fromDate(windowEnds),
       updatedAt: now(),
     });
@@ -353,45 +396,45 @@ export const flagReturnProblem = onCall<
 // ---------------------------------------------------------------------------
 
 /** Either side can call it off before the garment changes hands. */
-export const cancelBooking = onCall<
-  { bookingId: string; reason: string },
-  Promise<{ ok: true }>
->({ region: 'us-central1' }, async (request) => {
-  const user = await requireActiveUser(request);
-  const { bookingId, reason = '' } = request.data ?? {};
-  if (!bookingId) throw invalidArgument('Which rental?');
-  if (!reason.trim()) throw invalidArgument('Say why, so the other person knows.');
+export const cancelBooking = onCall<{ bookingId: string; reason: string }, Promise<{ ok: true }>>(
+  { region: 'us-central1' },
+  async (request) => {
+    const user = await requireActiveUser(request);
+    const { bookingId, reason = '' } = request.data ?? {};
+    if (!bookingId) throw invalidArgument('Which rental?');
+    if (!reason.trim()) throw invalidArgument('Say why, so the other person knows.');
 
-  await db().runTransaction(async (tx) => {
-    const { booking, actor, ref } = await loadBookingFor(bookingId, user.uid, tx);
-    assertCanTransition(booking, 'cancelled', actor);
+    await db().runTransaction(async (tx) => {
+      const { booking, actor, ref } = await loadBookingFor(bookingId, user.uid, tx);
+      assertCanTransition(booking, 'cancelled', actor);
 
-    // Counted so a pattern is visible to an admin. One cancellation is
-    // life; five in a month is a lender nobody can rely on.
-    tx.update(db().collection(COLLECTIONS.users).doc(user.uid), {
-      'stats.cancellations': FieldValue.increment(1),
-      updatedAt: now(),
+      // Counted so a pattern is visible to an admin. One cancellation is
+      // life; five in a month is a lender nobody can rely on.
+      tx.update(db().collection(COLLECTIONS.users).doc(user.uid), {
+        'stats.cancellations': FieldValue.increment(1),
+        updatedAt: now(),
+      });
+
+      tx.update(ref, {
+        status: 'cancelled',
+        cancelledByUid: user.uid,
+        cancellationReason: reason.trim(),
+        expiresAt: null,
+        'timeline.cancelledAt': now(),
+        updatedAt: now(),
+      });
+      notify(tx, {
+        uid: actor === 'lender' ? booking.renterUid : booking.lenderUid,
+        type: 'rental_declined',
+        title: 'Rental cancelled',
+        body: `${actor === 'lender' ? booking.lender.username : booking.renter.username} cancelled ${pieceName(booking)}.`,
+        bookingId,
+      });
     });
 
-    tx.update(ref, {
-      status: 'cancelled',
-      cancelledByUid: user.uid,
-      cancellationReason: reason.trim(),
-      expiresAt: null,
-      'timeline.cancelledAt': now(),
-      updatedAt: now(),
-    });
-    notify(tx, {
-      uid: actor === 'lender' ? booking.renterUid : booking.lenderUid,
-      type: 'rental_declined',
-      title: 'Rental cancelled',
-      body: `${actor === 'lender' ? booking.lender.username : booking.renter.username} cancelled ${pieceName(booking)}.`,
-      bookingId,
-    });
-  });
-
-  return { ok: true };
-});
+    return { ok: true };
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Lender's blocked dates
@@ -430,7 +473,7 @@ export const setBlockedDates = onCall<
   for (const doc of booked.docs) {
     const b = doc.data() as Booking;
     if (!b.startDate || !b.endDate) continue;
-    for (let d = b.startDate; d < b.endDate; ) {
+    for (let d = b.startDate; d < b.endDate;) {
       taken.add(d);
       const next = new Date(`${d}T00:00:00Z`);
       next.setUTCDate(next.getUTCDate() + 1);

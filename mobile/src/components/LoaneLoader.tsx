@@ -1,5 +1,5 @@
 /**
- * The Loane mark forming. Our loading indicator.
+ * The Loane mark, breathing. Our loading indicator.
  *
  * ONE component for every full-screen wait — launch, sign-up, uploading
  * a post or a listing, and payment once that lands. A spinning platform
@@ -7,19 +7,18 @@
  * thinking", and a wait is one of the few moments somebody is
  * definitely looking at the screen.
  *
- * THE TWO CIRCLES SLIDE TOGETHER AND THE BUTTER ARRIVES LAST. That is
- * the mark's own idea — two closets, and the thing that only exists
- * where they meet — so the loader draws it rather than decorating it.
- * The old loader rotated the outline mark; a filled mark rotating looks
- * like a loading spinner wearing a logo.
+ * The mark is Ella's artwork as a single image now, so it cannot be
+ * taken apart and assembled the way the old drawn circles were. Instead
+ * it fades in while growing slightly, holds, and fades out. Unhurried on
+ * purpose: a fast loop reads as anxious.
  *
- * It uses markPieces() from Logo.tsx rather than its own geometry. A
- * loader with its own idea of where the circles go is a second logo
- * nobody is maintaining.
+ * It uses <Mark> from Logo.tsx rather than its own copy of the image. A
+ * loader with its own idea of the logo is a second logo nobody is
+ * maintaining.
  *
  * Honours Reduce Motion. Someone who has asked their phone to stop
- * animating things has asked for a reason, and they get the finished
- * mark, held still — never a half-assembled one.
+ * animating things has asked for a reason, and they get the mark, held
+ * still.
  */
 
 import { useEffect } from 'react';
@@ -35,36 +34,26 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { color, spacing } from '@loane/shared';
-import { markPieces } from './Logo';
+import { Mark } from './Logo';
 import { Text } from './Text';
 
-/**
- * One full cycle: apart, together, butter, hold, fade.
- *
- * Deliberately unhurried. A fast loop reads as anxious, and this is a
- * brand mark before it is a progress indicator.
- */
+/** One full cycle: fade in and grow, hold, fade out. */
 const CYCLE_MS = 2200;
 
-/** How far out each circle starts, as a fraction of its diameter. */
-const START_APART = 0.45;
+/** How small the mark starts, as a fraction of its full size. */
+const START_SCALE = 0.86;
 
 /**
- * The cycle, as fractions of CYCLE_MS.
- *
- * `fadeIn` has to be non-zero: the loop restarts by jumping the value
- * back to 0, and without a ramp at both ends that jump is a visible
- * flick at the seam.
+ * The cycle, as fractions of CYCLE_MS. Both ends fade, so the jump back
+ * to 0 when the loop restarts is invisible.
  */
 const PHASE = {
-  fadeIn: 0.08,
-  closed: 0.5,
-  butter: 0.68,
-  fadeOut: 0.86,
+  arrived: 0.45,
+  leave: 0.8,
 };
 
 interface Props {
-  /** Diameter of one circle, in points. */
+  /** Roughly one ring's diameter, in points. */
   size?: number;
   /** A line under the mark. Say what is happening, not "Loading". */
   label?: string;
@@ -73,7 +62,6 @@ interface Props {
 }
 
 export function LoaneLoader({ size = 44, label, fullScreen = false }: Props) {
-  const p = markPieces(size);
   const progress = useSharedValue(0);
   const reduceMotion = useReducedMotion();
 
@@ -82,59 +70,27 @@ export function LoaneLoader({ size = 44, label, fullScreen = false }: Props) {
 
     progress.value = 0;
     progress.value = withRepeat(
-      // Linear: every phase below is already shaped by where its
-      // keyframes sit, and easing the whole cycle on top of that makes
-      // the slide arrive twice.
-      withTiming(1, { duration: CYCLE_MS, easing: Easing.linear }),
+      withTiming(1, { duration: CYCLE_MS, easing: Easing.inOut(Easing.quad) }),
       -1,
       false,
     );
 
     // Without this the animation keeps running against an unmounted
-    // view, which reanimated warns about and which quietly burns a
-    // frame callback for the life of the session.
+    // view, which reanimated warns about.
     return () => cancelAnimation(progress);
   }, [reduceMotion, progress]);
 
-  const apart = size * START_APART;
-
-  /** The whole mark fading in at the start of a cycle and out at the end. */
-  const fade = useAnimatedStyle(() => ({
-    opacity: reduceMotion
-      ? 1
-      : interpolate(progress.value, [0, PHASE.fadeIn, PHASE.fadeOut, 1], [0, 1, 1, 0]),
-  }));
-
-  /**
-   * The two halves coming in. Written out twice rather than through a
-   * helper, because a hook called from a helper is a hooks-rules
-   * violation waiting to be moved behind an `if`.
-   */
-  const leftSlide = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: reduceMotion
-          ? 0
-          : interpolate(progress.value, [PHASE.fadeIn, PHASE.closed], [-apart, 0], 'clamp'),
-      },
-    ],
-  }));
-
-  const rightSlide = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: reduceMotion
-          ? 0
-          : interpolate(progress.value, [PHASE.fadeIn, PHASE.closed], [apart, 0], 'clamp'),
-      },
-    ],
-  }));
-
-  const lens = useAnimatedStyle(() => ({
-    opacity: reduceMotion
-      ? 1
-      : interpolate(progress.value, [PHASE.closed, PHASE.butter], [0, 1], 'clamp'),
-  }));
+  const breathe = useAnimatedStyle(() => {
+    if (reduceMotion) return { opacity: 1, transform: [{ scale: 1 }] };
+    return {
+      opacity: interpolate(progress.value, [0, PHASE.arrived, PHASE.leave, 1], [0, 1, 1, 0]),
+      transform: [
+        {
+          scale: interpolate(progress.value, [0, PHASE.arrived], [START_SCALE, 1], 'clamp'),
+        },
+      ],
+    };
+  });
 
   return (
     <View
@@ -142,16 +98,8 @@ export function LoaneLoader({ size = 44, label, fullScreen = false }: Props) {
       accessibilityRole="progressbar"
       accessibilityLabel={label ?? 'Loading'}
     >
-      {/* Paint order matters and is the same as the static mark's:
-          fills, then the lens, then BOTH rings on top. */}
-      <Animated.View style={[p.wrap, fade]}>
-        <Animated.View style={[p.leftFill, leftSlide]} />
-        <Animated.View style={[p.rightFill, rightSlide]} />
-        <Animated.View style={[p.lensClip, lens]}>
-          <View style={p.lensCircle} />
-        </Animated.View>
-        <Animated.View style={[p.leftRing, leftSlide]} />
-        <Animated.View style={[p.rightRing, rightSlide]} />
+      <Animated.View style={breathe}>
+        <Mark size={size} />
       </Animated.View>
       {label ? (
         <Text variant="bodySmall" tone="secondary" style={styles.label}>

@@ -6,6 +6,59 @@ much as the answer.
 
 ---
 
+## 2026-12-22 — No one-day rentals (experiment)
+
+**Decision:** Ella removed the one-day option. Rentals are 3 or 7 days,
+and lenders no longer set a 1-day price. The server refuses a one-day
+request too, because it reads the same `RENTAL_DURATIONS` list.
+
+**Existing data:** a listing saved earlier may still hold a
+`oneDayCents` value. Nothing reads it, and it goes the next time the
+listing is edited. Existing one-day bookings are untouched.
+
+**Status:** local experiment. Needs Zack's OK before it goes further.
+
+---
+
+## 2026-12-21 — Softer, Nuuly-inspired styling (experiment)
+
+**Decision:** Ella asked for an off-white page, visible blue, no cursive
+logo, and an app that feels more like Nuuly.
+
+- The page is warm off-white `#FAF7F0`; cards on it are white.
+- Blue is used for the profile and menu bands, the campus label, chosen
+  filters, try-on badges and free days. It was only on the renter's side
+  of a booking before, so most screens showed none.
+- Garments are white rounded cards. A profile's closet is two across,
+  with name and price under the photo.
+- Labels, titles and buttons are sentence case. `LABEL_CASE` in
+  `tokens.ts` brings the uppercase back.
+- The name is plain bold type instead of the script artwork.
+
+**Unchanged on purpose:** feed photos stay edge to edge, which was
+Zack's call.
+
+**Status:** local experiment. This departs from the "uppercase labels,
+square corners" look in CLAUDE.md, so it needs Zack's OK.
+
+---
+
+## 2026-12-21 — Colour themes, and Amaranth & Gold (experiment)
+
+**Decision:** Ella compared four palettes and picked wine `#7D1538`,
+brick `#BC2C1A`, gold `#DACC3E`, blue `#7FB7BE` and mint `#D3F3EE`. The
+app's colours are now chosen by one word, `THEME` in
+`shared/src/tokens.ts`: `amaranth`, `rings` or `mono`.
+
+**Why:** wine buttons and wine-on-white text are easy to read, and gold
+(lending) and blue (renting) are easy to tell apart. Gold and blue are
+backgrounds only, always under dark text.
+
+**Status:** Ella's experiment, local only. Needs Zack's OK before it
+goes anywhere. The app icon and splash screen are unchanged.
+
+---
+
 ## 2026-10-05 — Legal documents are append-only once published
 
 **Decision:** Published Terms and Privacy versions live in `legalDocs` as
@@ -1234,3 +1287,73 @@ deploys hides this kind of drift rather than avoiding it.
 
 **`npm run live` / `npm run practice`** switch the phone app between
 loane-code and the emulators, and say out loud which one you are on.
+
+## 2026-12-08 — Renters may tag a piece they rented (Ella's experiment)
+
+**Status: built on the experiment branch only. Not deployed. Needs
+Zack's OK before it goes live.**
+
+Ella's observation: every listing is one physical garment, so under the
+own-closet tagging rule only the owner could ever tag it, and "Seen in
+posts" could only ever show the owner's own looks. The person most
+likely to post a piece other than its owner is the girl who rented it.
+
+**Decision:** a post may tag a listing the author owns, OR one she has a
+booking for at `with_renter`, `returned` or `completed` — she had it in
+her hands. Not `confirmed` (not picked up yet), and not `disputed` (a
+look should not land in the middle of a damage claim). The list is
+`TAGGABLE_RENTAL_STATUSES` in shared, used by both `createPost` and the
+tag picker, so the picker never offers something the server refuses.
+
+The check is two equality filters on bookings, answered by Firestore's
+automatic single-field indexes, with the status filtered in code — no
+new composite index, on purpose.
+
+**Deliberately not built yet:** a "remove this tag" control for the
+owner. Only real renters can tag, which takes most of the harassment
+risk out; revisit if owners ask for it.
+
+Also on the same branch, same day: **"Wear it with"** (styling rules in
+`shared/src/styling.ts` plus pieces co-tagged in real looks, ranked
+first), **garment colours** on listings (`COLOR_NAMES`, up to 3, main
+first), and **"Similar pieces"**. New events `similar_piece_tap` and
+`wear_it_with_tap`; the rules list was updated to match.
+
+
+## 2026-12-13 — Ella's round: one Find Friends, one Help & Safety, forgiving search (EXPERIMENT, local only)
+
+- **Find Friends is one screen.** Search, a door to contacts matching,
+  suggestions and closets you know. "Find People" is gone as a separate
+  menu row. Named after what Instagram, TikTok and Snapchat call it.
+- **People search forgives typos** and matches first name, last name or
+  username (`shared/src/peopleSearch.ts`). It runs on the phone over the
+  campus's students (capped at 2,000, cached ten minutes), so nothing new
+  is stored and there is no search vendor. Past a few thousand students
+  this needs a real search service.
+- **Help, Safety and an FAQ are one screen** with three tabs. Removed
+  "Meet in public places" and "In an emergency?"; added "Inspect before
+  you rent" (support will make it right) and "Community safety".
+- Menu wording: My Listings → **My Closet**, My Rentals → **Bookings**,
+  Rental Requests → **Requests**.
+- Legal documents render as a designed screen (tables as cards, real
+  bold). The text itself is untouched.
+- **Held for Zack:** the drop-off-at-an-address flow (Help still
+  describes in-person handoff, because that is what the app does),
+  "News from Loane" on by default (marketing is opt-in), and any change to
+  the Privacy Policy's wording.
+
+## 2026-12-13 — Two photos each way; returns unlock on the last day (EXPERIMENT, local only)
+
+- **Drop-off:** the lender must send exactly two photos, in order: the
+  garment showing its condition, then where she left it.
+- **Return:** the renter must send the same two, and only from the
+  rental's last day (`endDate - 1`, on the campus calendar,
+  America/New_York). The server enforces both; the app just makes it
+  easy (`HandoffPhotosSheet`). The lender can still mark it back
+  herself at any time, and her photos are appended after the renter's,
+  never over them.
+- Rules live in `shared/src/handoff.ts`. `coreFlowLive.ts` now uploads
+  two photos each way and proves an early return is refused.
+- Address sharing is NOT part of this. Where to drop off is still agreed
+  in messages.
+- Needs Zack's OK and a functions deploy before it reaches real students.

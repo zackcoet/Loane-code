@@ -17,6 +17,7 @@
     "mobile": "npm run start --workspace @loane/mobile",
     "admin": "npm run dev --workspace @loane/admin",
     "emulators": "cd backend && firebase emulators:start --project=demo-loane",
+    "emulators:saved": "bash scripts/emulators-saved.sh",
     "seed": "npm run seed --workspace @loane/functions",
     "lint": "eslint .",
     "format": "prettier --write .",

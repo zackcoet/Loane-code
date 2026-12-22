@@ -10,7 +10,7 @@
  */
 
 import { Text as RNText, StyleSheet, type TextProps } from 'react-native';
-import { color, fontFamilyFor, fonts, type } from '@loane/shared';
+import { LABEL_CASE, color, fontFamilyFor, fonts, type } from '@loane/shared';
 
 export type TextVariant = keyof typeof type;
 export type TextTone =
@@ -27,7 +27,7 @@ interface Props extends TextProps {
   /** Named text role from the type scale. */
   variant?: TextVariant;
   tone?: TextTone;
-  /** Uppercase with letter spacing. On by default for label and caption. */
+  /** Force uppercase on or off. Labels and captions follow LABEL_CASE. */
   uppercase?: boolean;
   children?: React.ReactNode;
 }
@@ -52,7 +52,7 @@ export function Text({
 }: Props) {
   const spec = type[variant];
   const isLabelish = variant === 'label' || variant === 'caption';
-  const upper = uppercase ?? isLabelish;
+  const upper = uppercase ?? (isLabelish && LABEL_CASE === 'uppercase');
 
   // The family carries the weight; see fonts.ts for why fontWeight alone
   // does not work once a font is embedded.

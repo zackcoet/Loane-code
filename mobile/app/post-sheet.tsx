@@ -5,7 +5,16 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { fonts, fontFamilyFor, color, iconSize, radius, spacing, type } from '@loane/shared';
+import {
+  LABEL_CASE,
+  fonts,
+  fontFamilyFor,
+  color,
+  iconSize,
+  radius,
+  spacing,
+  type,
+} from '@loane/shared';
 import { Icon, type IconName } from '../src/components/Icon';
 import { Logo } from '../src/components/Logo';
 import { usePostDraft } from '../src/post/postDraft';
@@ -139,7 +148,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     fontSize: type.label.size,
     letterSpacing: type.label.letterSpacing,
-    textTransform: 'uppercase',
+    textTransform: LABEL_CASE,
     color: color.text.muted,
   },
   option: {
@@ -168,7 +177,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor('500'),
     fontSize: type.label.size,
     letterSpacing: type.label.letterSpacing,
-    textTransform: 'uppercase',
+    textTransform: LABEL_CASE,
     color: color.text.primary,
   },
   optionBody: {

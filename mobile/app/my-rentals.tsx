@@ -43,7 +43,7 @@ export default function MyRentals() {
 
   return (
     <Screen flush>
-      <Header title="My Rentals" onBack={() => router.back()} />
+      <Header title="Bookings" onBack={() => router.back()} />
 
       <View style={styles.tabRow}>
         {(

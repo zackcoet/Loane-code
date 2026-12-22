@@ -20,85 +20,193 @@
 // ---------------------------------------------------------------------------
 
 /**
- * Brand colours, from the 2026-10 brand deck.
+ * Brand colours. EXPERIMENT, December 2026: Ella's ring logo.
  *
- * This deck SUPERSEDES the September one. It replaces chartreuse and
- * settles the three colours that sat marked TODO-CONFIRM for a month
- * because the old deck's printed hexes disagreed with its own swatches.
- * Nothing here is provisional.
+ * Two colours and black, taken straight from the ring artwork:
  *
- * Every ratio below is measured against Cream, which is the canvas.
+ *   lime  the left ring. A highlight, a background, never ink.
+ *   red   the right ring. The thing we most want tapped.
+ *   black every word and every glyph; lighter text is see-through
+ *         black rather than a grey, so it sits on any background.
+ *
+ * Measured against the white page.
  */
-export const palette = {
-  // --- Primary, 90% of the app -------------------------------------------
-  /** The canvas. Every screen sits on this, not on white. */
-  cream: '#F6EFE4',
-  /** The voice: headings, icons, the mark. 11.0:1 on cream. */
-  merlot: '#5E1A2E',
-  /** The wink: the primary action. 4.9:1 on cream, 5.6:1 under white. */
-  cherry: '#C8213F',
+const brandPalette = {
+  // --- Brand --------------------------------------------------------------
+  /**
+   * The highlight. BACKGROUND ONLY, always under black text: 12.6:1 that
+   * way round, 1.7:1 as ink on white, which is invisible. Same rule
+   * chartreuse taught us.
+   */
+  lime: '#BBD226',
+  /** The primary action. 5.4:1 under white, 5.4:1 as ink on white. */
+  red: '#C7214A',
 
-  // --- Secondary accents --------------------------------------------------
+  // Pale versions, for occasion pills and quiet fills.
+  limeSoft: '#F1F6D4',
+  redSoft: '#FBE4EA',
+  /** The band behind a summary or a group of rows. Neutral, not cream. */
+  mist: '#F4F4F2',
+  mistDeep: '#EBEBE7',
+
+  // --- Black, and see-through black ---------------------------------------
   //
-  // BACKGROUNDS ONLY, always under near-black text. On cream they measure
-  // 1.19:1, 1.59:1 and 2.69:1 — as ink or a glyph they are invisible,
-  // which is the exact mistake chartreuse made. Behind dark text they are
-  // 13.9:1, 10.4:1 and 6.1:1 and perfectly readable.
-  butter: '#F7DC7A',
-  ballet: '#EFAFC2',
-  denim: '#7F95B0',
-
-  // Pale versions of the accents, for occasion pills and quiet fills.
-  // The accents at full strength belong to the roles; these are labels.
-  butterSoft: '#FBF0C4',
-  balletSoft: '#FBE4EC',
-  denimSoft: '#E4EAF1',
-  creamDeep: '#EFE5D5',
-
-  // Midnight (#1A2D4D) is in the deck but marked campaign only, so it is
-  // deliberately absent. Add it here if that ever changes.
-
-  // --- Neutrals, warmed toward the brand ----------------------------------
-  //
-  // Not greys. A true grey next to cream reads as dirty, so the whole
-  // ramp is pulled slightly toward merlot's hue.
-  /** Body text. Warm near-black with a merlot lean. 15.3:1 on cream. */
-  ink900: '#231619',
-  /** Secondary text. 5.5:1 on cream — still passes for body copy. */
-  ink600: '#6B5E52',
-  /** Muted text. 4.5:1, right at the threshold. */
-  ink400: '#7A6B5E',
-  /** Disabled and placeholder. 3.4:1 — large text and glyphs only. */
-  ink300: '#8A7F72',
-  grey300: '#D3C6B2',
-  grey200: '#E2D8C8',
-  grey100: '#EDE5D9',
-  /** A quietly shaded block on the cream canvas. */
-  grey50: '#EFE7DB',
+  // Text weights are black at different opacities rather than a ramp of
+  // greys, so secondary text keeps the same neutral on lime, red tints
+  // or white. Ratios are on white.
+  /** Body text and headings. 21:1. */
+  ink900: '#000000',
+  /** Secondary text. 6.3:1. */
+  ink600: 'rgba(0, 0, 0, 0.62)',
+  /** Muted text. 4.7:1, just over the threshold. */
+  ink400: 'rgba(0, 0, 0, 0.55)',
+  /** Disabled and placeholder. Large text and glyphs only. */
+  ink300: 'rgba(0, 0, 0, 0.38)',
+  /** Hairlines. See-through, so they read the same on white and mist. */
+  line18: 'rgba(0, 0, 0, 0.18)',
+  line10: 'rgba(0, 0, 0, 0.10)',
+  // Opaque, because these sit UNDER things (photo placeholders, pressed
+  // rows) and a see-through fill would let the layer beneath show.
+  grey100: '#EEEEEE',
+  grey50: '#F5F5F5',
   black: '#000000',
   white: '#FFFFFF',
 
   // Status
   green700: '#1F7A4D',
   amber700: '#B8860B',
-  red700: '#B3261E',
 
   /**
-   * Translucent blacks.
-   *
-   * The only colours in Loane that are not opaque, and they exist for
-   * one reason: a label or a dimmed backdrop has to work on top of an
-   * arbitrary photograph, and no flat surface colour does that. A price
-   * on a white dress and a price on a black dress need the same chip.
-   *
-   * Deliberately few. Two weights of scrim and one shadow; if a fourth
-   * is ever needed, it probably wants to be one of these instead.
+   * Translucent blacks for sitting on photographs. A label or a dimmed
+   * backdrop has to work on top of an arbitrary photo, and no flat
+   * surface colour does that.
    */
   scrim65: 'rgba(0, 0, 0, 0.65)',
   scrim35: 'rgba(0, 0, 0, 0.35)',
   shadow35: 'rgba(0, 0, 0, 0.35)',
   /** The soft lift under a white card on a white page. */
-  shadow08: 'rgba(35, 22, 25, 0.08)',
+  shadow08: 'rgba(0, 0, 0, 0.08)',
+} as const;
+
+/**
+ * EXPERIMENT, December 2026: which colours the app wears. One word here
+ * switches everything, so going back is a one-word change.
+ *
+ *   amaranth  Ella's pick, 2026-12-21: wine, brick, gold, pale blue, mint
+ *   rings     chartreuse and raspberry, from her ring artwork
+ *   mono      black and white
+ */
+export type ThemeName = 'amaranth' | 'rings' | 'mono';
+export const THEME = 'amaranth' as ThemeName;
+
+type Palette = Record<keyof typeof brandPalette | RoleColour, string>;
+
+/**
+ * Jobs that some themes give a colour of their own. In `rings` and
+ * `mono` they all collapse onto red or black.
+ */
+type RoleColour =
+  /** Main buttons, and the right ring with the script wordmark. */
+  | 'primary'
+  /** Selected chips and tabs, badges, stars. White text on it. */
+  | 'selected'
+  /** The renter's side of a booking, and the only text readable on it. */
+  | 'renter'
+  | 'onRenter'
+  /** The canvas behind everything. Cards on it are white. */
+  | 'page'
+  /** Selected filters and free days, and the only text readable on it. */
+  | 'accent'
+  | 'onAccent';
+
+const THEMES: Record<ThemeName, Palette> = {
+  /**
+   * Her five: #7D1538 amaranth, #BC2C1A brick, #DACC3E gold, #7FB7BE
+   * blue, #D3F3EE mint. Gold and blue are BACKGROUNDS ONLY, under dark
+   * text (11:1 and 8:1); as ink on white they are too pale to read.
+   * Added to hers: a near-black wine for text, a warm off-white page,
+   * and her blue lightened for the wide bands.
+   */
+  amaranth: {
+    ...brandPalette,
+    lime: '#DACC3E',
+    red: '#BC2C1A',
+    primary: '#7D1538',
+    selected: '#7D1538',
+    renter: '#7FB7BE',
+    onRenter: '#2A0A14',
+    page: '#FAF7F0',
+    accent: '#7FB7BE',
+    onAccent: '#2A0A14',
+    limeSoft: '#F7F3CF',
+    redSoft: '#F8E3E6',
+    // Her blue, lightened. Mint was so pale on off-white it vanished.
+    mist: '#D9EAEC',
+    mistDeep: '#C4DEE2',
+    grey50: '#F1EDE4',
+    grey100: '#E9E4D9',
+    ink900: '#2A0A14',
+    ink600: 'rgba(42, 10, 20, 0.72)',
+    ink400: 'rgba(42, 10, 20, 0.64)',
+    ink300: 'rgba(42, 10, 20, 0.42)',
+  },
+  rings: {
+    ...brandPalette,
+    primary: brandPalette.red,
+    selected: brandPalette.black,
+    renter: brandPalette.red,
+    onRenter: brandPalette.white,
+    page: brandPalette.white,
+    accent: brandPalette.black,
+    onAccent: brandPalette.white,
+  },
+  mono: {
+    ...brandPalette,
+    lime: '#E2E2E2',
+    red: '#000000',
+    limeSoft: '#F0F0F0',
+    redSoft: '#F0F0F0',
+    green700: '#000000',
+    amber700: '#000000',
+    primary: '#000000',
+    selected: '#000000',
+    renter: '#000000',
+    onRenter: '#FFFFFF',
+    page: '#FFFFFF',
+    accent: '#000000',
+    onAccent: '#FFFFFF',
+  },
+};
+
+export const palette = THEMES[THEME];
+
+/**
+ * What each garment colour LOOKS like, for the dot on a colour chip.
+ *
+ * Not brand colours and never used as ink or a fill anywhere else: these
+ * describe a piece of clothing. Keys match COLOR_NAMES in constants.ts.
+ * A print has no one colour, so its dot is two halves.
+ */
+const garment = {
+  black: ['#111111'],
+  white: ['#FFFFFF'],
+  cream: ['#F3EAD7'],
+  tan: ['#C9A57A'],
+  brown: ['#6B4228'],
+  grey: ['#9A9A9A'],
+  denim: ['#5A7BA6'],
+  navy: ['#1F2D4F'],
+  blue: ['#3E7CE0'],
+  green: ['#3F8F52'],
+  yellow: ['#F2CF3B'],
+  orange: ['#EE8434'],
+  red: ['#D3263A'],
+  garnet: ['#73000A'],
+  pink: ['#F2A7C3'],
+  purple: ['#7E4FB8'],
+  gold: ['#CFAE5A'],
+  silver: ['#C9CCD1'],
+  print: ['#F2A7C3', '#3E7CE0'],
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -107,197 +215,158 @@ export const palette = {
 
 export const color = {
   text: {
-    /** Warm near-black, not pure black: a true black beside cream looks
-        like a hole punched in the page. 15.3:1. */
+    /** Black. 21:1 on white. */
     primary: palette.ink900,
     secondary: palette.ink600,
     muted: palette.ink400,
-    /** On merlot, cherry, or a photograph. */
+    /** On red, black, or a photograph. */
     inverse: palette.white,
     disabled: palette.ink300,
-    error: palette.cherry,
-    /** Headings and the wordmark. Merlot is the brand's voice. */
-    heading: palette.merlot,
+    error: palette.red,
+    /** Headings and the wordmark. Black, same as the body. */
+    heading: palette.ink900,
   },
 
   surface: {
+    /** The page. Off-white in `amaranth`, so white cards show on it. */
+    page: palette.page,
     /**
-     * The page. WHITE.
-     *
-     * Cream was the canvas for two days and Ella's note was that it felt
-     * dirty — a whole screen of it has no air in it. Cream is now a
-     * BAND rather than a backdrop: white page, cream sections, white
-     * cards floating on both.
+     * A banded section: a summary block, the strip behind a header.
+     * Use it to break a long white screen into parts, not to fill one.
      */
-    page: palette.white,
-    /**
-     * A cream section — a banded row, a summary block, the strip behind
-     * a header. Use it to break a long white screen into parts, not to
-     * fill one.
-     */
-    section: palette.cream,
+    section: palette.mist,
     /** A card or sheet. White, with `shadow.card` to lift it. */
     raised: palette.white,
-    /** A quietly shaded block — image placeholders, pressed rows. */
+    /** A quietly shaded block: image placeholders, pressed rows. */
     muted: palette.grey50,
     /** Filled dark, e.g. a pressed state that must read as solid. */
-    inverse: palette.merlot,
+    inverse: palette.black,
     disabled: palette.grey100,
   },
 
   border: {
     /** The hairline used almost everywhere. */
-    default: palette.grey200,
-    strong: palette.grey300,
+    default: palette.line10,
+    strong: palette.line18,
     /** A focused input. */
-    focus: palette.merlot,
-    /** Selected tabs and small active indicators. Shared, so merlot. */
-    accent: palette.merlot,
-    inverse: palette.merlot,
-    error: palette.cherry,
+    focus: palette.ink900,
+    /** Selected tabs and small active indicators. */
+    accent: palette.selected,
+    inverse: palette.black,
+    error: palette.red,
   },
 
-  /** Glyphs and icons. Merlot, which is the brand's voice. */
+  /** Glyphs and icons. Black. */
   icon: {
-    default: palette.merlot,
+    default: palette.ink900,
     muted: palette.ink400,
     inverse: palette.white,
   },
 
   button: {
+    /** The primary action, with a white label. */
+    primary: { background: palette.primary, label: palette.white },
+    /** The + in the tab bar, and unread dots: the loudest thing on screen. */
+    add: { background: palette.red, label: palette.white },
     /**
-     * The primary action is CHERRY with a white label — 5.6:1.
-     *
-     * Cherry is the deck's "wink": the one colour allowed to interrupt.
-     * It belongs on the thing we most want tapped, and nowhere that
-     * would dilute it.
+     * Black. For a primary action that should NOT feel celebratory,
+     * such as reporting another student.
      */
-    primary: { background: palette.cherry, label: palette.white },
-    /**
-     * Merlot. For a primary action that should NOT feel celebratory —
-     * submitting a report about another student, mainly. Same weight on
-     * the screen, none of the brand's enthusiasm.
-     */
-    dark: { background: palette.merlot, label: palette.white },
-    outline: { background: palette.cream, border: palette.merlot, label: palette.merlot },
+    dark: { background: palette.black, label: palette.white },
+    outline: { background: palette.white, border: palette.line18, label: palette.primary },
     disabled: { background: palette.grey100, label: palette.ink300 },
   },
+
+  /** Something chosen or open: a selected filter, a free day. */
+  accent: { background: palette.accent, label: palette.onAccent },
 
   status: {
     success: palette.green700,
     warning: palette.amber700,
-    error: palette.cherry,
+    error: palette.red,
   },
 
   brand: {
-    cream: palette.cream,
-    merlot: palette.merlot,
-    cherry: palette.cherry,
-    butter: palette.butter,
-    ballet: palette.ballet,
-    denim: palette.denim,
+    lime: palette.lime,
+    red: palette.red,
   },
 
   /**
-   * THE MARK. Two filled circles overlapping in butter.
+   * THE MARK. Two interlocking rings: lime bottom left, red top right.
    *
-   * The only place in the app where these colours are used as pure
-   * brand rather than to say who an element is for, which is why they
-   * are listed apart from `role` — reading `color.role.renter` into the
-   * logo would make the mark look like it meant something.
-   *
-   * The left circle is the quiet one and the right circle is the loud
-   * one, and the lens where they cross is the third colour neither of
-   * them has on its own. That is the whole idea of the mark: two
-   * closets, and what happens between them.
-   *
-   * The artwork lives in brand/logo-flat.svg; these are the same six
-   * colours, for the version drawn on screen.
+   * Listed apart from `role` on purpose: the logo is pure brand, and
+   * reading `color.role.renter` into it would make the mark look like it
+   * meant something.
    */
   logo: {
-    leftFill: palette.balletSoft,
-    leftRing: palette.ballet,
-    rightFill: palette.cherry,
-    rightRing: palette.merlot,
-    /** The lens. Never a text colour — butter on cream is 1.19:1. */
-    overlap: palette.butter,
+    left: palette.lime,
+    right: palette.primary,
     /** LOANE, under the mark. */
-    wordmark: palette.merlot,
+    wordmark: palette.ink900,
+    /** Paints the ring artwork one colour; undefined keeps its own two. */
+    ringsTint: THEME === 'mono' ? palette.black : undefined,
   },
 
   /**
    * WHO AN ELEMENT IS FOR. Ella's rule, and the spine of the palette.
+   * Colours below are the `rings` theme; `amaranth` uses gold for
+   * lender, blue under dark text for renter, and wine for shared.
    *
-   *   lender  butter, merlot text   — her closet, her earnings, her
-   *                                   requests to answer, listing a piece
-   *   renter  cherry, white text    — borrowing and buying: Loane It,
-   *                                   Own It, her side of a booking
-   *   shared  merlot, white text    — anything that belongs to neither:
-   *                                   likes, follow, edit profile,
-   *                                   selected filters, unread badges
+   *   lender  lime, black text  : her closet, her earnings, her requests
+   *                               to answer, listing a piece
+   *   renter  red, white text   : borrowing and buying, her side of a
+   *                               booking
+   *   shared  black, white text : anything that belongs to neither:
+   *                               likes, follow, selected filters, badges
    *
-   * The point is that a student can tell at a glance whether a screen is
-   * talking to her as the person who owns the dress or the person who
-   * wants it. Two sides of the same booking are the same colour today,
-   * and that is the confusion this removes.
-   *
-   * Every `label` is the only readable foreground for its background —
-   * butter and cherry are never ink, in either direction.
+   * Every `label` is the only readable foreground for its background.
+   * Lime is never ink.
    */
   role: {
     lender: {
-      background: palette.butter,
-      border: palette.butter,
-      label: palette.merlot,
+      background: palette.lime,
+      border: palette.lime,
+      label: palette.ink900,
     },
     renter: {
-      background: palette.cherry,
-      border: palette.cherry,
-      label: palette.white,
+      background: palette.renter,
+      border: palette.renter,
+      label: palette.onRenter,
     },
     shared: {
-      background: palette.merlot,
-      border: palette.merlot,
+      background: palette.selected,
+      border: palette.selected,
       label: palette.white,
     },
   },
 
   /**
-   * An occasion pill on a post — "Formal", "Gameday".
-   *
-   * One colour per occasion, from Ella's mockup, so a feed reads as a
-   * run of different nights rather than a column of identical tags.
-   * Every one is a pale background under merlot text; none of them is
-   * cherry or butter at full strength, because an occasion is a label
-   * and must not compete with a role.
+   * An occasion pill on a post. Pale fills under black text, never lime
+   * or red at full strength, because an occasion is a label and must not
+   * compete with a role.
    */
   occasion: {
-    gameday: palette.butterSoft,
-    going_out: palette.balletSoft,
-    formal: palette.balletSoft,
-    date_function: palette.balletSoft,
-    rush: palette.butterSoft,
-    vacation: palette.denimSoft,
-    wedding: palette.creamDeep,
-    graduation: palette.denimSoft,
+    gameday: palette.limeSoft,
+    going_out: palette.redSoft,
+    formal: palette.redSoft,
+    date_function: palette.redSoft,
+    rush: palette.limeSoft,
+    vacation: palette.mist,
+    wedding: palette.mistDeep,
+    graduation: palette.limeSoft,
   },
 
   /**
    * The dot beside a campus name. Real campuses carry their own
-   * `brandColor` in Firestore — USC's is garnet. This is the fallback for a
-   * campus that has not set one. We use a school's colour, never its logo,
-   * which is trademarked.
+   * `brandColor` in Firestore; this is the fallback. We use a school's
+   * colour, never its logo, which is trademarked.
    */
-  campus: { dotFallback: palette.merlot },
+  campus: { dotFallback: palette.red },
 
   /**
-   * Sitting on top of a photograph.
-   *
-   * `onPhoto` is the chip behind a price or a counter laid over an
-   * image — it has to stay readable whether the dress underneath is
-   * white or black. `behindPanel` dims the screen behind the side
-   * menu. `textOnPhoto` is the shadow that keeps the double-tap heart
-   * visible on a pale photo.
+   * Sitting on top of a photograph. `onPhoto` is the chip behind a price
+   * laid over an image; `behindPanel` dims the screen behind the side
+   * menu; `textOnPhoto` keeps the double-tap heart visible on a pale photo.
    */
   scrim: {
     onPhoto: palette.scrim65,
@@ -305,15 +374,18 @@ export const color = {
   },
   shadow: {
     textOnPhoto: palette.shadow35,
-    /**
-     * The lift under a white card.
-     *
-     * Deliberately barely there. A white card on a white page needs
-     * depth, not drama — anything heavier and the app looks like a
-     * dashboard instead of a magazine.
-     */
+    /** The lift under a white card. Barely there, on purpose. */
     card: palette.shadow08,
+    /**
+     * Under the logo on the welcome screen. Plain black; the softness
+     * comes from the low opacity and wide radius set where it is used.
+     */
+    logo: palette.ink900,
   },
+  /** The dot on a garment colour chip. See `garment` above. */
+  swatch: garment,
+  /** Ring around a swatch, so white and cream show on a white page. */
+  swatchRing: palette.line18,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -362,12 +434,19 @@ export const type = {
   /** Default body copy. */
   body: { size: fontSize.lg, lineHeight: 24, weight: fontWeight.regular },
   bodySmall: { size: fontSize.md, lineHeight: 21, weight: fontWeight.regular },
-  /** Small uppercase letter-spaced label, e.g. "SIGN IN TO YOUR CLOSET". */
-  label: { size: 12, lineHeight: 16, weight: fontWeight.medium, letterSpacing: 1.4 },
+  /** Titles, tabs and field labels. Sentence case; see LABEL_CASE. */
+  label: { size: 14, lineHeight: 19, weight: fontWeight.semibold, letterSpacing: 0 },
   /** The floor. Tab labels, stat captions. Nothing smaller than this. */
-  caption: { size: fontSize.xs, lineHeight: 14, weight: fontWeight.medium, letterSpacing: 1 },
-  button: { size: fontSize.md, lineHeight: 20, weight: fontWeight.semibold, letterSpacing: 1.2 },
+  caption: { size: 12, lineHeight: 16, weight: fontWeight.medium, letterSpacing: 0 },
+  button: { size: 16, lineHeight: 21, weight: fontWeight.semibold, letterSpacing: 0 },
 } as const;
+
+/**
+ * How labels, titles and buttons are cased. Everything was uppercase and
+ * letter-spaced until Ella asked for a softer feel (2026-12-21). Put
+ * 'uppercase' here to bring the old look back.
+ */
+export const LABEL_CASE = 'none' as 'none' | 'uppercase';
 
 // ---------------------------------------------------------------------------
 // Space, shape and size
@@ -389,6 +468,8 @@ export const radius = {
   none: 0,
   sm: 4,
   md: 8,
+  /** Cards, buttons and the labels that sit on photos. */
+  panel: 12,
   lg: 16,
   /** A feed card. Softer than the rest of the app, on purpose. */
   card: 20,

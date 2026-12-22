@@ -101,7 +101,7 @@ function PostButton() {
   return (
     <WalkthroughTarget target="post">
       <View style={styles.postButton}>
-        <Icon name="add" size={30} tint={color.role.renter.label} />
+        <Icon name="add" size={30} tint={color.button.add.label} />
       </View>
     </WalkthroughTarget>
   );
@@ -160,6 +160,8 @@ export default function TabsLayout() {
           tabBarInactiveTintColor: color.text.muted,
           // No height, no padding. See the rule at the top of this file.
           tabBarStyle: styles.bar,
+          // The icon's OWN box, not the bar. See styles.iconBox.
+          tabBarIconStyle: styles.iconBox,
           tabBarShowLabel: false,
         }}
       >
@@ -267,6 +269,17 @@ const styles = StyleSheet.create({
     borderTopColor: color.border.default,
     overflow: 'visible',
   },
+  /**
+   * The box React Navigation draws each icon in. Its default is the
+   * UIKit glyph box, 31 wide by 28 tall, and our icons are iconSize.tab
+   * (33). A 33pt glyph in a 28pt box had its bottom sliced flat on a
+   * real iPhone. Sizing the box to the glyph fixes that without touching
+   * the bar's height, so the rule at the top of this file still holds.
+   */
+  iconBox: {
+    width: iconSize.tab,
+    height: iconSize.tab,
+  },
   /*
     NO tabBarItemStyle. Forcing the item to the row height pinned the
     icons instead of letting React Navigation centre them in the space
@@ -277,12 +290,12 @@ const styles = StyleSheet.create({
     width: POST_BUTTON_SIZE,
     height: POST_BUTTON_SIZE,
     borderRadius: radius.pill,
-    backgroundColor: color.role.renter.background,
+    backgroundColor: color.button.add.background,
     alignItems: 'center',
     justifyContent: 'center',
     // Lifts it proud of the tab row.
     marginTop: -26,
-    shadowColor: color.role.renter.background,
+    shadowColor: color.button.add.background,
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -295,7 +308,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: radius.pill,
-    backgroundColor: color.role.renter.background,
+    backgroundColor: color.button.add.background,
   },
   avatarRing: {
     width: iconSize.tab,

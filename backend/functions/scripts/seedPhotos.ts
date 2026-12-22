@@ -18,7 +18,7 @@
  * photo is a student's own photo of her own clothes.
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = join(__dirname, 'seed-images');
@@ -71,4 +71,20 @@ export function peoplePhoto(index: number): string {
  */
 export function demoGarment(file: string): string {
   return `data:image/jpeg;base64,${readFileSync(join(DIR, file)).toString('base64')}`;
+}
+
+/**
+ * Ella's own photos, when they are on this machine.
+ *
+ * Kept in seed-images/local/, which git IGNORES: they show real people
+ * and some are store product shots, so they must never be committed or
+ * pushed. When the folder is absent — any other checkout, Zack's
+ * included — the seed falls back to the committed demo garments and
+ * nothing changes.
+ */
+export const LOCAL_DIR = 'local';
+
+export function hasLocalPhotos(): boolean {
+  const dir = join(DIR, LOCAL_DIR);
+  return existsSync(dir) && readdirSync(dir).some((f) => f.endsWith('.jpg'));
 }

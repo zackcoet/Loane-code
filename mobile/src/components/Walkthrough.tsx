@@ -52,8 +52,8 @@ const STEPS: Step[] = [
   },
   {
     target: 'post',
-    title: 'Share or lend',
-    body: 'Post a look for all of your friends to see, or list your closet for your campus community to rent or buy.',
+    title: 'Post a look',
+    body: 'Share your outfit and tag the pieces from your closet, so anyone who loves it can rent it in one tap. This is also where you add something new to your closet.',
   },
   {
     /*
@@ -69,7 +69,7 @@ const STEPS: Step[] = [
   {
     target: 'activity',
     title: 'Your rentals live here',
-    body: 'Requests, handoffs and returns. A dot means something needs you.',
+    body: "Requests, drop-offs and returns. You'll see the lender's drop-off photos here, and your return photo unlocks on the last day of your rental. A dot means something needs you.",
   },
 ];
 

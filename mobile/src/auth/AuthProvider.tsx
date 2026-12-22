@@ -10,7 +10,7 @@
  */
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { COLLECTIONS, type User } from '@loane/shared';
 import { auth, db } from '../firebase/config';
@@ -51,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAnalyticsCampus(null);
       } else {
         setProfileResolved(false);
+        void dropIfAccountGone(user);
       }
     });
   }, []);
@@ -94,4 +95,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth(): AuthState {
   return useContext(AuthContext);
+}
+
+/**
+ * Signs out a remembered login whose account no longer exists.
+ *
+ * The phone keeps a login across launches. If the account behind it is
+ * deleted — by an admin, or by re-seeding the emulator — the login
+ * still looks valid until it next refreshes, there is no profile, and
+ * the router reads that as "halfway through sign-up" and parks her on
+ * Create Account with no way out. Asking the server once settles it.
+ *
+ * Only on a definite "this account is gone". A dropped connection must
+ * never sign anyone out.
+ */
+async function dropIfAccountGone(user: FirebaseUser): Promise<void> {
+  try {
+    await user.reload();
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (
+      code === 'auth/user-not-found' ||
+      code === 'auth/user-disabled' ||
+      code === 'auth/user-token-expired' ||
+      code === 'auth/invalid-user-token'
+    ) {
+      console.warn('[Loane] remembered login no longer exists; signing out', code);
+      await signOut(auth);
+    }
+  }
 }

@@ -2,10 +2,14 @@
  * Splash — step 1 of onboarding.
  *
  * Logo, "STYLE. SHARED.", a bold black button, and a quiet sign-in link.
+ *
+ * The logo is raised on a soft shadow and eases in once, so the first
+ * thing she sees has some depth rather than sitting flat on white.
  */
 
+import { useEffect, useRef } from 'react';
 import { Link, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { fonts, brand, color, spacing, type, fontFamilyFor } from '@loane/shared';
 import { Button } from '../../src/components/Button';
 import { Logo } from '../../src/components/Logo';
@@ -13,15 +17,33 @@ import { Screen } from '../../src/components/Screen';
 
 export default function Splash() {
   const router = useRouter();
+  const enter = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: 700,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [enter]);
 
   return (
     <Screen>
       <View style={styles.hero}>
         <View style={styles.center}>
-          <Logo size={104} lockup="below" />
-          <Text style={styles.tagline}>
-            {brand.taglines.primary.toUpperCase().replace('.', ' .')}
-          </Text>
+          <Animated.View
+            style={{
+              opacity: enter,
+              transform: [
+                { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
+                { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+              ],
+            }}
+          >
+            <Logo size={76} lockup="below" raised gap={spacing.lg} />
+          </Animated.View>
+          <Text style={styles.tagline}>{brand.taglines.primary}</Text>
         </View>
 
         <View style={styles.footer}>
@@ -49,7 +71,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilyFor(type.label.weight),
     marginTop: spacing.lg,
     fontSize: type.label.size,
-    letterSpacing: 3,
     color: color.text.secondary,
   },
   footer: { marginTop: spacing.xxl },
